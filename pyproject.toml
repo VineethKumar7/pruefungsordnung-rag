@@ -1,0 +1,44 @@
+# Project metadata and tool configuration (PEP 621), single file for build, lint, types, tests.
+
+[build-system]
+requires = ["hatchling"]  # Small, standard build backend.
+build-backend = "hatchling.build"  # Used by `pip install -e .`.
+
+[project]
+name = "po-rag"  # Distribution name (import name is po_rag).
+version = "0.1.0"  # Keep in sync with src/po_rag/__init__.py.
+description = "German RAG assistant over public Uni Koblenz exam regulations (Prüfungsordnungen)"
+readme = "README.md"  # Shown on package indexes.
+requires-python = ">=3.11"  # Uses `X | None` types and dataclass features from 3.10+.
+dependencies = [
+  "pymupdf>=1.24",  # PDF text extraction with font/position data (AGPL-3.0 licensed).
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10"]  # Test, lint and type-check tools.
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/po_rag"]  # src layout: the package lives under src/.
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]  # Tests import po_rag without installing the package.
+testpaths = ["tests"]  # Only collect tests from tests/.
+
+[tool.ruff]
+line-length = 100  # Room for the inline comments Vineeth's style needs.
+target-version = "py311"  # Lint against the minimum supported Python.
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]  # pycodestyle, pyflakes, isort, pyupgrade, bugbear, simplify.
+
+[tool.mypy]
+strict = true  # Full typing discipline on our own code.
+mypy_path = "src"  # Find the package in the src layout.
+
+[[tool.mypy.overrides]]
+module = ["pymupdf", "pymupdf.*"]  # PyMuPDF ships no complete type stubs.
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["po_rag.parsing.pdf_parser", "conftest"]  # The only modules that call PyMuPDF.
+disallow_untyped_calls = false  # PyMuPDF functions lack annotations; everything else stays strict.

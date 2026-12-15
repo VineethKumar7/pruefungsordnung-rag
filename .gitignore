@@ -1,0 +1,17 @@
+# Python bytecode and caches.
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+# Local virtual environment.
+.venv/
+# Build artefacts.
+*.egg-info/
+dist/
+build/
+# Downloaded regulation PDFs and parser output stay local (re-downloadable from the source list).
+data/raw/*.pdf
+data/parsed/
+# Never commit local secrets.
+.env
