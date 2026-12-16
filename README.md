@@ -4,13 +4,14 @@ A German RAG (retrieval-augmented generation) assistant for the **public** exam 
 (Prüfungsordnungen, Modulhandbücher) of Universität Koblenz. Students ask questions in German
 ("Wie oft darf ich eine Prüfung wiederholen?") and get an answer with **§ and page citations**.
 
-Status: early. Stage 1 (PDF parsing) works and is tested. Retrieval and the API come next.
+Status: early. Stage 1 (PDF parsing) and stage 2 (chunking) work and are tested. Embeddings,
+retrieval and the API come next.
 
 ## Pipeline
 
 ```
 PDF ──► parsing (PyMuPDF) ──► chunking ──► embeddings + pgvector ──► retrieval ──► LLM answer + § citations
-        ✅ today              next        planned                  planned        planned
+        ✅ done               ✅ done     next                  planned        planned
 ```
 
 ## Stage 1: PDF parsing with page and § metadata
@@ -70,6 +71,53 @@ fully known content) that cover two layouts:
 
 Put real public PDFs into `data/raw/` (gitignored) and `test_real_pdfs_smoke` also runs on them.
 
+## Stage 2: chunking (fixed-size vs. by § section)
+
+`po_rag.chunking` turns the parser's `Segment`s into `Chunk`s, the units that get embedded and
+retrieved. Every chunk keeps `page_numbers`, `section_numbers`, `section_title` and `heading`,
+plus a deterministic `chunk_id` (`<doc_id>:<strategy>:<index>`) for idempotent upserts later.
+`chunk.citation()` gives `"§ 2, S. 1-2"`.
+
+| Strategy | Function | Rule |
+|---|---|---|
+| fixed | `fixed_size_chunks(segments, size=200, overlap=40)` | sliding window of `size` words over the whole document, ignores §§ |
+| section | `section_chunks(segments, max_tokens=300, overlap=40)` | one chunk per § (also across page breaks); only a § longer than `max_tokens` is split, with overlap, never across a § border. Text outside §§ (title page, each Anlage) is its own group |
+
+Design notes:
+
+- A "token" here is a **word** (`\S+` plus its trailing whitespace), so joining tokens gives back
+  the original text including paragraph breaks. German subword tokenizers produce roughly
+  1.3-2x more tokens than words; the defaults leave room under a 512-token embedding model.
+- Both strategies share one tokenizer and one sliding-window function (`_windows`), so they
+  differ only in how words are grouped. The window stops as soon as it reaches the end, so
+  there is never a tail chunk that is only overlap. `overlap >= size` raises `ValueError`
+  (it would otherwise loop forever).
+
+### Stats
+
+```bash
+python -m po_rag.chunking data/raw/*.pdf --size 40 --overlap 8 [--out data/chunks]
+```
+
+prints this table (and with `--out` writes `<doc>.<strategy>.jsonl`). Numbers below are on the
+two **synthetic fixture PDFs** from the tests (150 words, 10 section groups), because no real PDFs are
+downloaded yet; with a 200-word window the fixtures are too small to compare, so a 40-word
+window is shown:
+
+| strategy | chunks | min | median | mean | max | multi-§ | multi-page | duplication |
+|---|---|---|---|---|---|---|---|---|
+| fixed (40/8) | 6 | 10 | 40 | 30.3 | 40 | 50% | 67% | 1.21 |
+| section (max 40/8) | 10 | 4 | 11 | 15 | 36 | 0% | 20% | 1.00 |
+| fixed (20/4) | 10 | 10 | 20 | 18.2 | 20 | 60% | 30% | 1.21 |
+| section (max 20/4) | 12 | 4 | 11 | 13.2 | 20 | 0% | 17% | 1.05 |
+
+How to read it: **multi-§** = share of chunks that mix two or more §§ (bad for citations and
+for retrieval precision); **duplication** = indexed words / source words (overlap cost in
+embeddings and storage). Fixed chunks have even lengths but half of them mix §§; section
+chunks never mix §§ and only duplicate text when a long § must be split, but their length
+varies (4-36 words). Section chunking is the default for this project; fixed-size stays as the
+baseline for the retrieval eval (day 12+), which decides with recall numbers, not intuition.
+
 ## Data
 
 Only publicly available regulation PDFs from uni-koblenz.de are used. PDFs are not committed;
@@ -87,5 +135,7 @@ a source list with URLs will be added with the download script.
       Postgres + pgvector, GitHub Actions CI (ruff + mypy + pytest).
 - [ ] Download script + `data/sources.md` with 5–10 public Uni Koblenz PO/MHB PDF URLs, then
       run the parser on them and tune heuristics (real-PDF smoke test).
-- [ ] Chunking: fixed-size vs. by § section, with overlap.
+- [ ] Re-run chunk stats on the real PDFs and replace the fixture numbers above.
+- [ ] Chunking follow-ups: merge very short §§ with their neighbour, prepend `§ n Titel` as a
+      context header before embedding, count model tokens once the embedding model is chosen.
 - [ ] Choose a license (note: PyMuPDF is AGPL-3.0).
