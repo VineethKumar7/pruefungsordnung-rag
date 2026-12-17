@@ -6,4 +6,5 @@
 -- IF NOT EXISTS makes the script idempotent, so re-running it is harmless.
 CREATE EXTENSION IF NOT EXISTS vector;
 
--- Tables (chunks + embeddings) and the HNSW index are added with the ingestion step (day 10).
+-- The chunks table and its HNSW index are created by po_rag.vector_store.ensure_schema(),
+-- because the vector(<dim>) column type depends on the chosen embedding model.

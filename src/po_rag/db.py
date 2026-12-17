@@ -1,7 +1,7 @@
 # Database access layer (Postgres + pgvector). Today it only answers "is the database
 # reachable and is the pgvector extension installed?", which the API's /ready endpoint uses.
-# The embeddings table, HNSW index and queries (day 10) will be added here, so all SQL lives
-# in one module and the API never builds SQL itself.
+# The chunks table, HNSW index, upserts and search live in po_rag.vector_store; this module
+# stays a dependency-free health check.
 
 from __future__ import annotations  # Modern type hints.
 

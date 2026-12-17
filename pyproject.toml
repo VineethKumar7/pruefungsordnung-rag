@@ -18,6 +18,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Local embedding model runtime (pulls torch, ~1-2 GB). Optional so CI and the API image stay
+# small; tests use the dependency-free HashingEmbedder. CPU-only torch: add
+# --index-url https://download.pytorch.org/whl/cpu when installing torch first.
+embed = ["sentence-transformers>=3"]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10", "httpx2>=2.18"]  # Tests, lint, types; httpx2 powers the TestClient.
 
 [tool.hatch.build.targets.wheel]
@@ -41,6 +45,10 @@ mypy_path = "src"  # Find the package in the src layout.
 
 [[tool.mypy.overrides]]
 module = ["pymupdf", "pymupdf.*"]  # PyMuPDF ships no complete type stubs.
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["sentence_transformers", "sentence_transformers.*"]  # Optional extra; may be absent in CI.
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

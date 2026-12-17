@@ -33,3 +33,9 @@ def test_check_database_unreachable_hides_password() -> None:
     status = check_database("postgresql://user:s3cret@127.0.0.1:1/nodb", timeout_s=1)
     assert not status.ok
     assert status.error is not None and "s3cret" not in status.error
+
+
+def test_embedding_model_default_and_override() -> None:
+    """The local e5-small model is the default; PO_RAG_EMBEDDING_MODEL swaps it."""
+    assert load_settings({}).embedding_model == "intfloat/multilingual-e5-small"
+    assert load_settings({"PO_RAG_EMBEDDING_MODEL": "BAAI/bge-m3"}).embedding_model == "BAAI/bge-m3"

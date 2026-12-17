@@ -13,18 +13,24 @@ from dataclasses import dataclass  # Immutable settings record.
 # throwaway database on localhost; real deployments must set PO_RAG_DATABASE_URL.
 DEFAULT_DATABASE_URL = "postgresql://po_rag:po_rag@localhost:5432/po_rag"
 
+# Local multilingual embedding model (Hugging Face id). Same value as
+# po_rag.embedding.DEFAULT_MODEL; duplicated as a string so config stays import-light.
+DEFAULT_EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
+
 
 @dataclass(frozen=True)
 class Settings:
     """All runtime settings in one immutable object.
 
     Why frozen: settings are read once and shared; nobody should mutate them at runtime.
-    Fields: database_url (libpq connection string for Postgres + pgvector) and
-    db_timeout_s (seconds to wait for a DB connection before /ready reports failure).
+    Fields: database_url (libpq connection string for Postgres + pgvector),
+    db_timeout_s (seconds to wait for a DB connection before /ready reports failure) and
+    embedding_model (Hugging Face id of the local embedding model used by ingestion/search).
     """
 
     database_url: str = DEFAULT_DATABASE_URL
     db_timeout_s: int = 3
+    embedding_model: str = DEFAULT_EMBEDDING_MODEL
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
@@ -42,4 +48,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     return Settings(
         database_url=env.get("PO_RAG_DATABASE_URL", DEFAULT_DATABASE_URL),
         db_timeout_s=timeout,
+        embedding_model=env.get("PO_RAG_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL),  # Model id.
     )

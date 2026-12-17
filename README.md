@@ -6,15 +6,16 @@ A German RAG (retrieval-augmented generation) assistant for the **public** exam 
 
 [![CI](https://github.com/VineethKumar7/pruefungsordnung-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/VineethKumar7/pruefungsordnung-rag/actions/workflows/ci.yml)
 
-Status: early. Stage 1 (PDF parsing) and stage 2 (chunking) work and are tested. A FastAPI
-scaffold (health/readiness), Postgres + pgvector via docker-compose, CI and a pinned source list
-of 8 public PDFs are in place. Embeddings and retrieval come next.
+Status: early. Stage 1 (PDF parsing), stage 2 (chunking) and stage 3 (local embeddings into a
+pgvector HNSW index, with an ingestion CLI) work and are tested. A FastAPI scaffold
+(health/readiness), Postgres + pgvector via docker-compose, CI and a pinned source list of 8
+public PDFs are in place. The `/ask` endpoint (retrieval + LLM answer) comes next.
 
 ## Pipeline
 
 ```
 PDF ──► parsing (PyMuPDF) ──► chunking ──► embeddings + pgvector ──► retrieval ──► LLM answer + § citations
-        ✅ done               ✅ done     next                  planned        planned
+        ✅ done               ✅ done     ✅ done                search ✅      next
 ```
 
 ## Quickstart
@@ -44,6 +45,9 @@ src/po_rag/
   sources.py      source list loader + idempotent, hash-checked PDF downloader
   parsing/        stage 1: PDF -> pages, § headings, metadata
   chunking/       stage 2: fixed-size vs. by-§ chunks
+  embedding/      stage 3: local multilingual embedder (e5) + hashing stand-in for tests
+  vector_store.py chunks table, HNSW index, idempotent upserts, top-k cosine search
+  ingest.py       CLI: PDF -> parse -> chunk -> embed -> pgvector (python -m po_rag.ingest)
 db/init/          SQL run by the Postgres image on first start
 data/sources.csv  public PDF URLs with pinned SHA-256
 tests/            pytest (integration tests need PO_RAG_TEST_DATABASE_URL)
@@ -160,6 +164,62 @@ chunks never mix §§ and only duplicate text when a long § must be split, but 
 varies (4-36 words). Section chunking is the default for this project; fixed-size stays as the
 baseline for the retrieval eval (day 12+), which decides with recall numbers, not intuition.
 
+## Stage 3: embeddings + pgvector (HNSW)
+
+```bash
+uv pip install --index-url https://download.pytorch.org/whl/cpu torch   # optional: CPU-only torch
+uv pip install -e ".[embed]"                                             # sentence-transformers
+docker compose up -d db
+python -m po_rag.ingest data/raw/*.pdf                  # section chunks, e5-small, into pgvector
+python -m po_rag.ingest --query "Wie oft darf ich eine Prüfung wiederholen?" -k 3
+python -m po_rag.ingest data/raw/*.pdf --embedder hashing   # no model download (dry run)
+```
+
+Output on the 8 public PDFs (CPU, laptop):
+
+```
+po_fb4_lesefassung_2024 [section]: 114 chunks, 114 embedded, 0 unchanged, 0 deleted
+...
+8/8 PDF(s) ingested with intfloat/multilingual-e5-small (dim 384) in 85.0s   # both strategies, 970 chunks
+8/8 PDF(s) ingested ... in 1.3s                                             # re-run: 0 embedded
+
+0.878  po_fb4_lesefassung_2024: § 20, S. 14  § 20 Bestehen, Nicht-Bestehen, Wiederholung der ...
+0.878  po_fb4_original: § 20, S. 13  § 20 Bestehen, Nicht-Bestehen, Wiederholung der ...
+0.876  po_applied_physics_msc: § 18, S. 14-15  § 18 Wiederholung von Prüfungen und Abschlussarbeit ...
+```
+
+Design decisions:
+
+- **Model: `intfloat/multilingual-e5-small`** (384 dims, 512 tokens), local via
+  sentence-transformers: German is in its training data, it runs on CPU, no API key, and
+  regulation text never leaves the machine. Set `PO_RAG_EMBEDDING_MODEL` or `--model` for
+  `-base`/`-large` or `BAAI/bge-m3` (1024 dims). E5 needs `query: ` / `passage: ` prefixes;
+  `profile_for()` adds them per model.
+- **Normalised vectors + cosine distance.** Vectors have length 1, so cosine similarity equals
+  the dot product; the index uses `vector_cosine_ops` and search orders by `<=>`.
+- **HNSW index** (`m=16, ef_construction=64`, pgvector defaults written out). Chosen over IVFFlat
+  because it needs no training step on existing data (IVFFlat builds its lists from the rows
+  present at index time, bad for an index that starts empty) and has better recall/latency;
+  the cost is slower builds and more memory, irrelevant at ~1k chunks. At this size an exact
+  scan would also be fast; the index is there so the design scales and to learn its knobs.
+- **Filtered search:** `search()` filters by chunking strategy. HNSW filters *after* the graph
+  search, so a filter can return fewer than k rows; `hnsw.iterative_scan = relaxed_order`
+  (pgvector >= 0.8) keeps scanning, and results are re-sorted in Python.
+- **Schema from Python, not `db/init`:** the column type `vector(384)` depends on the model.
+  `ensure_schema()` refuses to write a different dimension into an existing table; switching
+  models needs `--reset` (all vectors must be recomputed anyway).
+- **Idempotent ingestion:** `chunk_id` is deterministic, rows are upserted (`ON CONFLICT`),
+  chunks that disappeared are deleted, and a `content_hash = sha256(model + embedded text)`
+  skips chunks whose vector is still valid. One transaction per document, so a crash never
+  leaves half a document.
+- **Context header:** the embedded text is `"<heading> - § n Titel\n<chunk>"`, so the second
+  half of a split § still carries its topic; the stored `text` stays the original chunk.
+- **Tests without a model:** `HashingEmbedder` (hashed words + character trigrams, unit length)
+  implements the same `Embedder` protocol, so unit tests and CI never download torch or the
+  model. The integration tests (`tests/test_vector_store_integration.py`) run against the
+  pgvector service in CI and **drop the `chunks` table**: point `PO_RAG_TEST_DATABASE_URL` at a
+  throwaway database.
+
 ## Data
 
 Only publicly available regulation PDFs from uni-koblenz.de are used. PDFs are not committed;
@@ -196,8 +256,14 @@ numbered changes to the base PO, not as § headings.
       CSV instead of the planned `sources.md` so the downloader can read it and pin hashes).
 - [ ] Decide how to handle Änderungsordnungen (amendments): parse numbered changes or prefer
       the consolidated "Lesefassung" and drop the amendment from the index.
-- [ ] Persist chunks + embeddings in pgvector (schema migration next to `db/init`).
+- [x] Persist chunks + embeddings in pgvector: `chunks` table + HNSW index, created by
+      `ensure_schema()` because the dimension depends on the model; ingestion CLI.
+- [ ] Measure retrieval (hit@k on the golden set, day 12+) for e5-small vs. e5-base / bge-m3
+      and fixed vs. section chunks before picking the final model.
+- [ ] Chunk text often starts with "§ n Titel" itself, so the context header repeats it; drop
+      the header when the chunk already starts with it.
+- [ ] Use the GPU when available (needs the CUDA torch wheel; today's run was CPU-only, 85 s).
 - [ ] Re-run chunk stats on the real PDFs and replace the fixture numbers above.
-- [ ] Chunking follow-ups: merge very short §§ with their neighbour, prepend `§ n Titel` as a
-      context header before embedding, count model tokens once the embedding model is chosen.
+- [ ] Chunking follow-ups: merge very short §§ with their neighbour, count model tokens
+      (e5 tokenizer) instead of words. (Context header before embedding: done in stage 3.)
 - [ ] Choose a license (note: PyMuPDF is AGPL-3.0).
