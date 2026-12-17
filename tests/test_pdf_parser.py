@@ -11,6 +11,7 @@ import pytest  # Test framework.
 
 from po_rag.parsing import ParsedDocument, parse_pdf
 from po_rag.parsing.__main__ import main as cli_main
+from po_rag.sources import load_sources
 
 RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw"  # Optional real PDFs (gitignored).
 
@@ -161,8 +162,11 @@ def test_cli_writes_jsonl(bachelor_pdf: Path, master_pdf: Path, tmp_path: Path) 
 
 @pytest.mark.skipif(not any(RAW_DIR.glob("*.pdf")), reason="no real PDFs in data/raw")
 def test_real_pdfs_smoke() -> None:
-    """Optional: every real PDF in data/raw parses and yields at least one §."""
+    """Optional: every real PDF in data/raw parses; regulations (not Modulhandbücher, which
+    are module tables without §§) must yield at least one §. Kinds come from data/sources.csv."""
+    kinds = {s.doc_id: s.kind for s in load_sources()}  # doc_id -> document type.
     for pdf in sorted(RAW_DIR.glob("*.pdf")):
         doc = parse_pdf(pdf)
         assert doc.pages, pdf
-        assert doc.section_numbers(), f"no § found in {pdf.name}"
+        if kinds.get(pdf.stem) != "modulhandbuch":  # Unknown files are treated as regulations.
+            assert doc.section_numbers(), f"no § found in {pdf.name}"
