@@ -1,0 +1,12 @@
+# Keep the Docker build context small and free of local state/secrets.
+.git
+.venv
+.env
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+# PDFs and pipeline outputs are data, not code; they are mounted or downloaded, not baked in.
+data/raw
+data/parsed
+data/chunks

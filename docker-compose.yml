@@ -1,0 +1,48 @@
+# Local stack: Postgres with pgvector + the FastAPI app.
+# Usage: `docker compose up -d --build`, then open http://localhost:8000/ready
+# Credentials come from .env (see .env.example); the fallbacks after ":-" are dev-only.
+
+services:
+  db:
+    # Official pgvector build of Postgres 16: pgvector is preinstalled, we only CREATE it.
+    image: pgvector/pgvector:pg16
+    environment:
+      # User, password and database created on the first start of an empty volume.
+      POSTGRES_USER: ${POSTGRES_USER:-po_rag}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-po_rag}
+      POSTGRES_DB: ${POSTGRES_DB:-po_rag}
+    ports:
+      # Bound to 127.0.0.1 only: reachable from this laptop (tests, psql), not the network.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Named volume so data survives `docker compose down` (use `down -v` to reset).
+      - pgdata:/var/lib/postgresql/data
+      # Init scripts (CREATE EXTENSION vector), read-only; run only on an empty volume.
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # pg_isready = server accepts connections; "$$" escapes "$" so the container's own
+      # env vars are used. The api waits for this check before it starts.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    # Built from the Dockerfile in this folder.
+    build: .
+    environment:
+      # Inside the compose network the database host is the service name "db".
+      PO_RAG_DATABASE_URL: postgresql://${POSTGRES_USER:-po_rag}:${POSTGRES_PASSWORD:-po_rag}@db:5432/${POSTGRES_DB:-po_rag}
+      # Connect timeout for the /ready check.
+      PO_RAG_DB_TIMEOUT_S: ${PO_RAG_DB_TIMEOUT_S:-3}
+    ports:
+      # API on localhost:8000 (also only on 127.0.0.1).
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        # Start the api only after Postgres reports healthy, not merely "container started".
+        condition: service_healthy
+
+volumes:
+  # Declared here so Docker manages it (lives in Docker's storage, not in the repo).
+  pgdata:

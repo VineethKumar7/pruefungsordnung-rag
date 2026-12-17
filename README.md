@@ -4,8 +4,11 @@ A German RAG (retrieval-augmented generation) assistant for the **public** exam 
 (Prüfungsordnungen, Modulhandbücher) of Universität Koblenz. Students ask questions in German
 ("Wie oft darf ich eine Prüfung wiederholen?") and get an answer with **§ and page citations**.
 
-Status: early. Stage 1 (PDF parsing) and stage 2 (chunking) work and are tested. Embeddings,
-retrieval and the API come next.
+[![CI](https://github.com/VineethKumar7/pruefungsordnung-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/VineethKumar7/pruefungsordnung-rag/actions/workflows/ci.yml)
+
+Status: early. Stage 1 (PDF parsing) and stage 2 (chunking) work and are tested. A FastAPI
+scaffold (health/readiness), Postgres + pgvector via docker-compose, CI and a pinned source list
+of 8 public PDFs are in place. Embeddings and retrieval come next.
 
 ## Pipeline
 
@@ -13,6 +16,45 @@ retrieval and the API come next.
 PDF ──► parsing (PyMuPDF) ──► chunking ──► embeddings + pgvector ──► retrieval ──► LLM answer + § citations
         ✅ done               ✅ done     next                  planned        planned
 ```
+
+## Quickstart
+
+```bash
+uv venv --python 3.11 && uv pip install -e ".[dev]"   # or: python -m venv .venv && pip install -e ".[dev]"
+cp .env.example .env                                   # dev-only credentials, never real secrets
+docker compose up -d --build                           # Postgres 16 + pgvector, then the API
+curl localhost:8000/health                             # liveness: {"status":"ok","version":"0.1.0"}
+curl localhost:8000/ready                              # readiness: 200 with pgvector version, or 503
+```
+
+Without Docker for the API: `docker compose up -d db` and then
+`uvicorn --factory po_rag.api.app:create_app --reload`. OpenAPI docs are at `/docs`.
+
+`/health` never touches the database (a restart loop must not depend on Postgres); `/ready`
+checks the connection and that the `vector` extension exists (created by
+`db/init/001_extensions.sql` on the first start of an empty volume).
+
+## Project layout
+
+```
+src/po_rag/
+  api/app.py      FastAPI app factory: /health, /ready
+  config.py       settings from PO_RAG_* environment variables
+  db.py           Postgres + pgvector readiness check (psycopg 3)
+  sources.py      source list loader + idempotent, hash-checked PDF downloader
+  parsing/        stage 1: PDF -> pages, § headings, metadata
+  chunking/       stage 2: fixed-size vs. by-§ chunks
+db/init/          SQL run by the Postgres image on first start
+data/sources.csv  public PDF URLs with pinned SHA-256
+tests/            pytest (integration tests need PO_RAG_TEST_DATABASE_URL)
+```
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs `ruff check`, `ruff format --check`,
+`mypy src tests` and `pytest` on Python 3.11, with a `pgvector/pgvector:pg16` service container so
+the integration test (`-m integration`) runs against a real database. Locally it is skipped unless
+`PO_RAG_TEST_DATABASE_URL` is set.
 
 ## Stage 1: PDF parsing with page and § metadata
 
@@ -121,7 +163,24 @@ baseline for the retrieval eval (day 12+), which decides with recall numbers, no
 ## Data
 
 Only publicly available regulation PDFs from uni-koblenz.de are used. PDFs are not committed;
-a source list with URLs will be added with the download script.
+`data/sources.csv` lists them (doc_id, kind, title, program, URL, landing page, SHA-256):
+5 Prüfungsordnungen / Änderungsordnungen (FB 4 Informatik, Computational Social Science,
+Applied Physics, MBA) and 2 Modulhandbücher, 8 files in total.
+
+```bash
+python -m po_rag.sources            # downloads into data/raw/, skips files already present
+python -m po_rag.sources --force    # re-download everything
+```
+
+The downloader only accepts `https://*.uni-koblenz.de` URLs, checks the `%PDF-` header, caps
+files at 50 MB, writes atomically (`.part` then rename) and compares the SHA-256 with the pinned
+value. A mismatch is reported as `changed` (exit code 1): the university replaced the file, so
+the hash and any derived numbers should be reviewed before updating the pin.
+
+Parser check on these files: all 5 regular POs yield their §§ (22–40 each); the two
+Modulhandbücher have no §§ (expected, they are module tables); the Änderungsordnung
+`aeo4_fb4_2024` yields only one §, because an amendment order is structured as "Artikel 1, 2, …" with
+numbered changes to the base PO, not as § headings.
 
 ## Known limitations
 
@@ -131,10 +190,13 @@ a source list with URLs will be added with the download script.
 
 ## TODO
 
-- [ ] Project scaffold from the plan's previous step: FastAPI app, docker-compose with
-      Postgres + pgvector, GitHub Actions CI (ruff + mypy + pytest).
-- [ ] Download script + `data/sources.md` with 5–10 public Uni Koblenz PO/MHB PDF URLs, then
-      run the parser on them and tune heuristics (real-PDF smoke test).
+- [x] Project scaffold: FastAPI app, docker-compose with Postgres + pgvector, GitHub Actions CI
+      (ruff + mypy + pytest, integration test against a pgvector service container).
+- [x] Download script + source list with 8 public Uni Koblenz PO/MHB PDFs (`data/sources.csv`,
+      CSV instead of the planned `sources.md` so the downloader can read it and pin hashes).
+- [ ] Decide how to handle Änderungsordnungen (amendments): parse numbered changes or prefer
+      the consolidated "Lesefassung" and drop the amendment from the index.
+- [ ] Persist chunks + embeddings in pgvector (schema migration next to `db/init`).
 - [ ] Re-run chunk stats on the real PDFs and replace the fixture numbers above.
 - [ ] Chunking follow-ups: merge very short §§ with their neighbour, prepend `§ n Titel` as a
       context header before embedding, count model tokens once the embedding model is chosen.

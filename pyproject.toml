@@ -12,10 +12,13 @@ readme = "README.md"  # Shown on package indexes.
 requires-python = ">=3.11"  # Uses `X | None` types and dataclass features from 3.10+.
 dependencies = [
   "pymupdf>=1.24",  # PDF text extraction with font/position data (AGPL-3.0 licensed).
+  "fastapi>=0.168",  # HTTP API with typed models + OpenAPI; >=0.168 so the TestClient uses httpx2.
+  "uvicorn>=0.30",  # ASGI server that runs the FastAPI app.
+  "psycopg[binary]>=3.2",  # PostgreSQL driver; [binary] bundles libpq, no system package needed.
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10"]  # Test, lint and type-check tools.
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10", "httpx2>=2.18"]  # Tests, lint, types; httpx2 powers the TestClient.
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/po_rag"]  # src layout: the package lives under src/.
@@ -23,6 +26,7 @@ packages = ["src/po_rag"]  # src layout: the package lives under src/.
 [tool.pytest.ini_options]
 pythonpath = ["src"]  # Tests import po_rag without installing the package.
 testpaths = ["tests"]  # Only collect tests from tests/.
+markers = ["integration: needs a real Postgres + pgvector (set PO_RAG_TEST_DATABASE_URL)"]
 
 [tool.ruff]
 line-length = 100  # Room for the inline comments Vineeth's style needs.

@@ -1,0 +1,79 @@
+# CI for pruefungsordnung-rag: lint, format check, type check and tests (incl. the
+# Postgres + pgvector integration test) on every push and pull request.
+name: CI
+
+# When the workflow runs.
+on:
+  push:                      # Every push to main ...
+    branches: [main]
+  pull_request:              # ... and every pull request.
+
+# Least privilege: the job only needs to read the repository.
+permissions:
+  contents: read
+
+# Cancel an older run on the same branch when a newer commit arrives.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest   # GitHub-hosted Linux runner (has Docker for service containers).
+    timeout-minutes: 15      # Fail fast instead of hanging for the 6 h default.
+
+    # Throwaway Postgres with pgvector, reachable on localhost:5432 from the job.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16       # Same image as docker-compose.yml.
+        env:                                # Dev-only credentials, not secrets.
+          POSTGRES_USER: po_rag
+          POSTGRES_PASSWORD: po_rag
+          POSTGRES_DB: po_rag
+        ports:
+          - 5432:5432                       # Map to the runner so tests can connect.
+        options: >-                         # Wait until Postgres accepts connections.
+          --health-cmd "pg_isready -U po_rag -d po_rag"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Shared env for all steps: the integration test only runs when this is set.
+    env:
+      PO_RAG_TEST_DATABASE_URL: postgresql://po_rag:po_rag@localhost:5432/po_rag
+
+    steps:
+      # Fetch the repository source.
+      - uses: actions/checkout@v4
+
+      # Install the Python version the project targets, with pip caching.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      # Install the package in editable mode plus dev tools (pytest, ruff, mypy, httpx2).
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+
+      # Lint (pyflakes, import order, bugbear, pyupgrade, ...).
+      - name: Ruff lint
+        run: ruff check .
+
+      # Fail if any file is not formatted the way `ruff format` would write it.
+      - name: Ruff format check
+        run: ruff format --check .
+
+      # Strict static type checking of library and tests.
+      - name: Mypy
+        run: mypy src tests
+
+      # Service containers cannot mount files, so run the init SQL (CREATE EXTENSION vector) here.
+      - name: Enable pgvector
+        env:
+          PGPASSWORD: po_rag                # psql reads the password from this variable.
+        run: psql -h localhost -U po_rag -d po_rag -v ON_ERROR_STOP=1 -f db/init/001_extensions.sql
+
+      # Unit + integration tests (real-PDF smoke test skips: PDFs are not committed).
+      - name: Pytest
+        run: pytest -q
