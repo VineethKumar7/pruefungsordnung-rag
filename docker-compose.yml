@@ -35,6 +35,16 @@ services:
       PO_RAG_DATABASE_URL: postgresql://${POSTGRES_USER:-po_rag}:${POSTGRES_PASSWORD:-po_rag}@db:5432/${POSTGRES_DB:-po_rag}
       # Connect timeout for the /ready check.
       PO_RAG_DB_TIMEOUT_S: ${PO_RAG_DB_TIMEOUT_S:-3}
+      # LLM for /ask (OpenAI-compatible). Default: Ollama on the host machine; set these in .env
+      # for OpenAI or Azure OpenAI (see README "Switching LLM provider").
+      PO_RAG_LLM_BASE_URL: ${PO_RAG_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      # Model name (or Azure deployment name).
+      PO_RAG_LLM_MODEL: ${PO_RAG_LLM_MODEL:-qwen2.5:7b-instruct}
+      # Empty for local servers; comes from .env (never committed) for paid providers.
+      PO_RAG_LLM_API_KEY: ${PO_RAG_LLM_API_KEY:-}
+    # Makes host.docker.internal resolve to the host on Linux too (Docker Desktop has it built in).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       # API on localhost:8000 (also only on 127.0.0.1).
       - "127.0.0.1:8000:8000"

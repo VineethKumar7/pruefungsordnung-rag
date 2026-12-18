@@ -15,6 +15,7 @@ dependencies = [
   "fastapi>=0.168",  # HTTP API with typed models + OpenAPI; >=0.168 so the TestClient uses httpx2.
   "uvicorn>=0.30",  # ASGI server that runs the FastAPI app.
   "psycopg[binary]>=3.2",  # PostgreSQL driver; [binary] bundles libpq, no system package needed.
+  "openai>=1.40",  # OpenAI SDK; also talks to Azure OpenAI (v1 API) and local OpenAI-compatible servers.
 ]
 
 [project.optional-dependencies]

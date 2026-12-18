@@ -7,15 +7,16 @@ A German RAG (retrieval-augmented generation) assistant for the **public** exam 
 [![CI](https://github.com/VineethKumar7/pruefungsordnung-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/VineethKumar7/pruefungsordnung-rag/actions/workflows/ci.yml)
 
 Status: early. Stage 1 (PDF parsing), stage 2 (chunking) and stage 3 (local embeddings into a
-pgvector HNSW index, with an ingestion CLI) work and are tested. A FastAPI scaffold
-(health/readiness), Postgres + pgvector via docker-compose, CI and a pinned source list of 8
-public PDFs are in place. The `/ask` endpoint (retrieval + LLM answer) comes next.
+pgvector HNSW index, with an ingestion CLI) and stage 4 (`POST /ask`: top-k retrieval, prompt
+template, German answer with § citations via any OpenAI-compatible LLM) work and are tested.
+FastAPI (health/readiness/ask), Postgres + pgvector via docker-compose, CI and a pinned source
+list of 8 public PDFs are in place. Next: a golden question set and evaluation.
 
 ## Pipeline
 
 ```
 PDF ──► parsing (PyMuPDF) ──► chunking ──► embeddings + pgvector ──► retrieval ──► LLM answer + § citations
-        ✅ done               ✅ done     ✅ done                search ✅      next
+        ✅ done               ✅ done     ✅ done                ✅ done       ✅ done (/ask)
 ```
 
 ## Quickstart
@@ -39,7 +40,10 @@ checks the connection and that the `vector` extension exists (created by
 
 ```
 src/po_rag/
-  api/app.py      FastAPI app factory: /health, /ready
+  api/app.py      FastAPI app factory: /health, /ready, POST /ask
+  answer.py       stage 4: retrieve -> prompt -> LLM -> [n] markers rendered as § citations
+  llm.py          the one LLM client (OpenAI SDK, configurable base_url/model) + ChatModel protocol
+  prompts/        answer_de.txt: system + user prompt template (German, cite as [n])
   config.py       settings from PO_RAG_* environment variables
   db.py           Postgres + pgvector readiness check (psycopg 3)
   sources.py      source list loader + idempotent, hash-checked PDF downloader
@@ -220,6 +224,83 @@ Design decisions:
   pgvector service in CI and **drop the `chunks` table**: point `PO_RAG_TEST_DATABASE_URL` at a
   throwaway database.
 
+## Stage 4: `POST /ask` (retrieve -> prompt -> answer with § citations)
+
+```bash
+ollama pull qwen2.5:7b-instruct                 # default LLM: local, no API key
+uvicorn --factory po_rag.api.app:create_app      # needs the [embed] extra and an ingested index
+curl -s localhost:8000/ask -H 'Content-Type: application/json' \
+  -d '{"question": "Wie oft darf ich eine Prüfung wiederholen?", "k": 5}'
+```
+
+Response (shortened; real run on the 8 PDFs, qwen2.5:7b-instruct on an RTX 3060 laptop GPU,
+~4 s per question once the models are loaded; the first request also loads them):
+
+```json
+{
+  "answer": "Du darfst eine Prüfung höchstens zweimal wiederholen. [...] [po_fb4_lesefassung_2024: § 20, S. 14][po_fb4_original: § 20, S. 13] ...",
+  "sources": [{"number": 1, "citation": "po_fb4_lesefassung_2024: § 20, S. 14", "score": 0.8782,
+               "cited": true, "doc_id": "...", "section_numbers": ["20"], "page_numbers": [14], "text": "..."}],
+  "model": "qwen2.5:7b-instruct"
+}
+```
+
+How it works (`src/po_rag/answer.py`):
+
+1. **Retrieve:** embed the question with the same local e5 model as at ingestion, top-k cosine
+   search over `section` chunks (stage 3). k comes from the request or `PO_RAG_TOP_K` (5).
+2. **Prompt:** `src/po_rag/prompts/answer_de.txt` holds the system and user messages
+   (`=== system ===` / `=== user ===`, `$context` / `$question`). Context = numbered sources
+   `[n] doc: § x, S. y (Titel)` + chunk text. The prompt says: German only, only these
+   sources, cite every claim as `[n]`, fixed sentence if the sources do not answer it.
+3. **Cite:** the model writes only `[n]`; the server replaces it with `[doc: § x, S. y]` from
+   the parser metadata. So § and page numbers can not be hallucinated, and invented source
+   numbers (`[7]` with 5 sources) are dropped. `sources[].cited` shows which chunks were used.
+4. **Abstain:** no hits -> fixed German answer without an LLM call. If the model abstains but
+   still appends citations (seen with qwen2.5:7b), the citations are removed.
+
+Errors: 422 invalid input (question 3-1000 chars, k 1-20), 503 if the embedder or database is
+unavailable, 502 if the LLM call fails. Error texts never contain keys.
+
+Tests (`tests/test_answer.py`, `tests/test_llm.py`, `tests/test_api.py`) use a fake retriever,
+a fake LLM and a **mocked OpenAI SDK client** (`unittest.mock.MagicMock` in place of
+`OpenAI()`), so CI needs no model, database or API key.
+
+### Switching LLM provider
+
+All LLM calls go through `po_rag.llm.LLMClient`, which uses the official `openai` SDK with a
+configurable `base_url` and `model`. Any OpenAI-compatible API works; switching is only env
+vars (in `.env`, which is gitignored, never in the repo):
+
+```bash
+# Local (default): Ollama. Same pattern for vLLM (:8000/v1) or llama.cpp server (:8080/v1).
+PO_RAG_LLM_BASE_URL=http://localhost:11434/v1
+PO_RAG_LLM_MODEL=qwen2.5:7b-instruct
+PO_RAG_LLM_API_KEY=                      # empty: a placeholder key is sent, local servers ignore it
+
+# OpenAI
+PO_RAG_LLM_BASE_URL=https://api.openai.com/v1
+PO_RAG_LLM_MODEL=gpt-4o-mini
+PO_RAG_LLM_API_KEY=sk-...
+
+# Azure OpenAI (v1 API: plain OpenAI client, no api-version parameter needed)
+PO_RAG_LLM_BASE_URL=https://<your-resource>.openai.azure.com/openai/v1/
+PO_RAG_LLM_MODEL=<your-deployment-name>  # Azure routes by deployment name, not model name
+PO_RAG_LLM_API_KEY=<azure-key>
+
+# Optional for all providers
+PO_RAG_LLM_TIMEOUT_S=60                  # per request; the SDK retries 429/5xx twice
+PO_RAG_LLM_TEMPERATURE=0                 # empty = not sent (some reasoning models reject it)
+```
+
+Design choices: one small class instead of a framework (LangChain etc.), because the app needs
+exactly one call (`chat.completions.create`) and every line should be explainable; the rest of
+the code depends on the `ChatModel` protocol, so tests and future providers plug in without
+touching `answer.py`. The default is local because the regulations and questions then never
+leave the machine and nobody needs a paid key to run the project. In docker-compose the API
+container reaches the host's Ollama via `host.docker.internal` (Ollama must then listen on more
+than 127.0.0.1, e.g. `OLLAMA_HOST=0.0.0.0`; firewall it).
+
 ## Data
 
 Only publicly available regulation PDFs from uni-koblenz.de are used. PDFs are not committed;
@@ -266,4 +347,13 @@ numbered changes to the base PO, not as § headings.
 - [ ] Re-run chunk stats on the real PDFs and replace the fixture numbers above.
 - [ ] Chunking follow-ups: merge very short §§ with their neighbour, count model tokens
       (e5 tokenizer) instead of words. (Context header before embedding: done in stage 3.)
+- [x] `POST /ask`: top-k retrieval, prompt template file, German answer with § citations,
+      one OpenAI-SDK client with configurable base_url/model, mocked-client tests.
+- [ ] The Docker image installs without the `[embed]` extra, so `/ask` in the container
+      returns 503 until the image gets the embedding model (CPU torch, ~1 GB) or a separate
+      embedding service (e.g. Ollama `/v1/embeddings`).
+- [ ] Retrieval returns near-duplicate chunks from the original PO and its "Lesefassung";
+      deduplicate (or prefer the Lesefassung) so k=5 covers more distinct §§.
+- [ ] Use a connection pool (psycopg_pool) in `PgVectorRetriever` instead of one connection
+      per request; stream the answer (SSE) for slow local models.
 - [ ] Choose a license (note: PyMuPDF is AGPL-3.0).

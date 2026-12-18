@@ -7,7 +7,7 @@ from __future__ import annotations  # Modern type hints.
 
 import os  # Environment access.
 from collections.abc import Mapping  # Type of os.environ, also lets tests pass a plain dict.
-from dataclasses import dataclass  # Immutable settings record.
+from dataclasses import dataclass, field  # Immutable settings record; field() hides the key.
 
 # Local-dev default that matches docker-compose.yml. Not a secret: it only works against the
 # throwaway database on localhost; real deployments must set PO_RAG_DATABASE_URL.
@@ -17,6 +17,12 @@ DEFAULT_DATABASE_URL = "postgresql://po_rag:po_rag@localhost:5432/po_rag"
 # po_rag.embedding.DEFAULT_MODEL; duplicated as a string so config stays import-light.
 DEFAULT_EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
 
+# LLM defaults point at a LOCAL OpenAI-compatible server (Ollama's /v1 endpoint), so the
+# project runs without a paid API key. OpenAI / Azure OpenAI only need different env values
+# (see README "Switching LLM provider"); the code path is the same.
+DEFAULT_LLM_BASE_URL = "http://localhost:11434/v1"
+DEFAULT_LLM_MODEL = "qwen2.5:7b-instruct"  # Small instruct model that writes decent German.
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -25,28 +31,52 @@ class Settings:
     Why frozen: settings are read once and shared; nobody should mutate them at runtime.
     Fields: database_url (libpq connection string for Postgres + pgvector),
     db_timeout_s (seconds to wait for a DB connection before /ready reports failure) and
-    embedding_model (Hugging Face id of the local embedding model used by ingestion/search).
+    embedding_model (Hugging Face id of the local embedding model used by ingestion/search),
+    llm_base_url / llm_model / llm_api_key (where and which chat model to call through the
+    OpenAI SDK), llm_timeout_s (seconds per LLM request), llm_temperature (None = do not send
+    the parameter, for models that reject it) and top_k (chunks retrieved per question).
     """
 
     database_url: str = DEFAULT_DATABASE_URL
     db_timeout_s: int = 3
     embedding_model: str = DEFAULT_EMBEDDING_MODEL
+    llm_base_url: str = DEFAULT_LLM_BASE_URL
+    llm_model: str = DEFAULT_LLM_MODEL
+    llm_api_key: str = field(default="", repr=False)  # repr=False: never printed in logs.
+    llm_timeout_s: float = 60.0  # Local models on CPU can be slow; fail instead of hanging.
+    llm_temperature: float | None = 0.0  # 0 = as deterministic as the server allows.
+    top_k: int = 5  # Enough context for most § questions, small enough for a short prompt.
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     """Build Settings from environment variables (prefix PO_RAG_).
 
     Input: a mapping (default: os.environ; tests pass a dict). Output: Settings.
-    Fails with ValueError if PO_RAG_DB_TIMEOUT_S is not a positive integer, so a typo is
-    caught at startup instead of as a confusing timeout later.
+    Fails with ValueError if PO_RAG_DB_TIMEOUT_S, PO_RAG_LLM_TIMEOUT_S or PO_RAG_TOP_K is not
+    positive (or not a number), so a typo is caught at startup instead of as a confusing
+    error later. PO_RAG_LLM_TEMPERATURE="" means "do not send a temperature".
     """
     env = os.environ if env is None else env  # Real environment unless a test injects one.
     timeout_raw = env.get("PO_RAG_DB_TIMEOUT_S", str(Settings.db_timeout_s))
     timeout = int(timeout_raw)  # ValueError on non-numbers, which is what we want.
     if timeout <= 0:  # 0 would mean "wait forever" in libpq.
         raise ValueError("PO_RAG_DB_TIMEOUT_S must be > 0")
+    llm_timeout = float(env.get("PO_RAG_LLM_TIMEOUT_S", str(Settings.llm_timeout_s)))
+    if llm_timeout <= 0:  # The SDK would treat 0 as "time out immediately".
+        raise ValueError("PO_RAG_LLM_TIMEOUT_S must be > 0")
+    top_k = int(env.get("PO_RAG_TOP_K", str(Settings.top_k)))  # ValueError on non-numbers.
+    if top_k <= 0:  # search() rejects k <= 0 anyway; fail at startup instead.
+        raise ValueError("PO_RAG_TOP_K must be > 0")
+    temp_raw = env.get("PO_RAG_LLM_TEMPERATURE", "0").strip()  # Default: deterministic.
+    temperature = float(temp_raw) if temp_raw else None  # Empty string -> omit the parameter.
     return Settings(
         database_url=env.get("PO_RAG_DATABASE_URL", DEFAULT_DATABASE_URL),
         db_timeout_s=timeout,
         embedding_model=env.get("PO_RAG_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL),  # Model id.
+        llm_base_url=env.get("PO_RAG_LLM_BASE_URL", DEFAULT_LLM_BASE_URL),  # Provider endpoint.
+        llm_model=env.get("PO_RAG_LLM_MODEL", DEFAULT_LLM_MODEL),  # Model / Azure deployment.
+        llm_api_key=env.get("PO_RAG_LLM_API_KEY", ""),  # Empty is fine for local servers.
+        llm_timeout_s=llm_timeout,
+        llm_temperature=temperature,
+        top_k=top_k,
     )
