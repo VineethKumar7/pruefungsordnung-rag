@@ -1,0 +1,1683 @@
+{
+ "n_questions": 24,
+ "embedding_model": "intfloat/multilingual-e5-small",
+ "reranker_model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+ "modes": [
+  {
+   "mode": "bm25",
+   "hit_at_1": 0.20833333333333334,
+   "hit_at_3": 0.5,
+   "hit_at_5": 0.5,
+   "mrr_at_10": 0.3741236772486771,
+   "p50_ms": 17.39712804555893,
+   "p95_ms": 23.177860071882606,
+   "questions": [
+    {
+     "id": "q001",
+     "rank": 1,
+     "latency_ms": 22.2,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_fb4_original:section:0028",
+      "po_fb4_lesefassung_2024:section:0005",
+      "po_fb4_original:section:0004",
+      "po_css_bsc_2023:section:0028",
+      "po_fb4_original:section:0024",
+      "po_css_bsc_2023:section:0001",
+      "po_fb4_lesefassung_2024:section:0035",
+      "po_fb4_original:section:0033",
+      "po_fb4_lesefassung_2024:section:0026"
+     ]
+    },
+    {
+     "id": "q002",
+     "rank": 6,
+     "latency_ms": 22.0,
+     "retrieved": [
+      "po_mba_lesefassung:section:0027",
+      "po_applied_physics_msc:section:0009",
+      "po_css_bsc_2023:section:0030",
+      "po_fb4_lesefassung_2024:section:0028",
+      "po_fb4_original:section:0026",
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_fb4_original:section:0028",
+      "po_applied_physics_msc:section:0031",
+      "po_css_bsc_2023:section:0028",
+      "po_fb4_lesefassung_2024:section:0049"
+     ]
+    },
+    {
+     "id": "q003",
+     "rank": 2,
+     "latency_ms": 22.6,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0001",
+      "po_fb4_lesefassung_2024:section:0038",
+      "po_fb4_original:section:0036",
+      "po_fb4_original:section:0001",
+      "po_css_bsc_2023:section:0000",
+      "po_fb4_lesefassung_2024:section:0000",
+      "po_fb4_original:section:0000",
+      "po_fb4_lesefassung_2024:section:0046",
+      "po_fb4_original:section:0044",
+      "po_css_bsc_2023:section:0003"
+     ]
+    },
+    {
+     "id": "q004",
+     "rank": 3,
+     "latency_ms": 18.2,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0038",
+      "po_fb4_original:section:0036",
+      "po_fb4_lesefassung_2024:section:0046",
+      "po_fb4_original:section:0044",
+      "po_css_bsc_2023:section:0004",
+      "po_applied_physics_msc:section:0005",
+      "po_mba_lesefassung:section:0007",
+      "po_mba_lesefassung:section:0008",
+      "po_fb4_original:section:0001",
+      "po_fb4_lesefassung_2024:section:0001"
+     ]
+    },
+    {
+     "id": "q005",
+     "rank": 2,
+     "latency_ms": 16.0,
+     "retrieved": [
+      "po_css_bsc_2023:section:0005",
+      "po_fb4_lesefassung_2024:section:0039",
+      "po_fb4_original:section:0037",
+      "po_fb4_lesefassung_2024:section:0043",
+      "po_fb4_original:section:0041",
+      "po_css_bsc_2023:section:0049",
+      "po_fb4_lesefassung_2024:section:0037",
+      "po_fb4_original:section:0035",
+      "po_applied_physics_msc:section:0017",
+      "po_css_bsc_2023:section:0006"
+     ]
+    },
+    {
+     "id": "q006",
+     "rank": 6,
+     "latency_ms": 21.6,
+     "retrieved": [
+      "po_css_bsc_2023:section:0005",
+      "po_css_bsc_2023:section:0006",
+      "po_css_bsc_2023:section:0038",
+      "po_css_bsc_2023:section:0023",
+      "po_css_bsc_2023:section:0008",
+      "po_fb4_lesefassung_2024:section:0039",
+      "po_fb4_original:section:0037",
+      "po_css_bsc_2023:section:0024",
+      "po_css_bsc_2023:section:0049",
+      "po_fb4_lesefassung_2024:section:0037"
+     ]
+    },
+    {
+     "id": "q007",
+     "rank": null,
+     "latency_ms": 17.2,
+     "retrieved": [
+      "po_fb4_original:section:0009",
+      "po_fb4_lesefassung_2024:section:0010",
+      "po_css_bsc_2023:section:0023",
+      "po_mba_lesefassung:section:0007",
+      "po_css_bsc_2023:section:0015",
+      "po_applied_physics_msc:section:0009",
+      "po_mba_lesefassung:section:0027",
+      "po_css_bsc_2023:section:0049",
+      "po_fb4_lesefassung_2024:section:0017",
+      "po_fb4_original:section:0015"
+     ]
+    },
+    {
+     "id": "q008",
+     "rank": 1,
+     "latency_ms": 15.9,
+     "retrieved": [
+      "po_fb4_original:section:0045",
+      "po_fb4_lesefassung_2024:section:0047",
+      "po_fb4_lesefassung_2024:section:0039",
+      "po_fb4_original:section:0037",
+      "po_css_bsc_2023:section:0022",
+      "po_fb4_original:section:0009",
+      "po_mba_lesefassung:section:0008",
+      "po_fb4_lesefassung_2024:section:0010",
+      "po_applied_physics_msc:section:0005",
+      "po_fb4_lesefassung_2024:section:0009"
+     ]
+    },
+    {
+     "id": "q009",
+     "rank": 1,
+     "latency_ms": 22.9,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0018",
+      "po_fb4_original:section:0016",
+      "po_css_bsc_2023:section:0016",
+      "po_applied_physics_msc:section:0020",
+      "po_mba_lesefassung:section:0020",
+      "po_fb4_lesefassung_2024:section:0019",
+      "po_fb4_original:section:0094",
+      "po_fb4_original:section:0083",
+      "aeo4_fb4_2024:section:0017",
+      "po_fb4_lesefassung_2024:section:0086"
+     ]
+    },
+    {
+     "id": "q010",
+     "rank": 7,
+     "latency_ms": 18.4,
+     "retrieved": [
+      "po_applied_physics_msc:section:0020",
+      "po_css_bsc_2023:section:0016",
+      "po_css_bsc_2023:section:0018",
+      "po_css_bsc_2023:section:0019",
+      "po_fb4_lesefassung_2024:section:0018",
+      "po_fb4_original:section:0016",
+      "po_fb4_lesefassung_2024:section:0021",
+      "po_fb4_original:section:0019",
+      "po_mba_lesefassung:section:0015",
+      "po_css_bsc_2023:section:0025"
+     ]
+    },
+    {
+     "id": "q011",
+     "rank": 9,
+     "latency_ms": 22.4,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0046",
+      "po_fb4_original:section:0044",
+      "po_mba_lesefassung:section:0025",
+      "po_fb4_original:section:0045",
+      "po_fb4_lesefassung_2024:section:0047",
+      "po_fb4_lesefassung_2024:section:0008",
+      "po_fb4_original:section:0007",
+      "po_applied_physics_msc:section:0014",
+      "po_fb4_original:section:0024",
+      "aeo4_fb4_2024:section:0031"
+     ]
+    },
+    {
+     "id": "q012",
+     "rank": 2,
+     "latency_ms": 16.0,
+     "retrieved": [
+      "po_css_bsc_2023:section:0024",
+      "po_fb4_lesefassung_2024:section:0024",
+      "aeo4_fb4_2024:section:0025",
+      "po_fb4_lesefassung_2024:section:0075",
+      "po_fb4_original:section:0091",
+      "po_fb4_original:section:0022",
+      "po_fb4_lesefassung_2024:section:0025",
+      "po_fb4_lesefassung_2024:section:0077",
+      "aeo4_fb4_2024:section:0026",
+      "po_fb4_lesefassung_2024:section:0076"
+     ]
+    },
+    {
+     "id": "q013",
+     "rank": 2,
+     "latency_ms": 19.0,
+     "retrieved": [
+      "po_css_bsc_2023:section:0030",
+      "po_fb4_lesefassung_2024:section:0028",
+      "po_fb4_original:section:0026",
+      "po_applied_physics_msc:section:0023",
+      "po_mba_lesefassung:section:0029",
+      "po_fb4_lesefassung_2024:section:0025",
+      "po_fb4_original:section:0023",
+      "po_css_bsc_2023:section:0031",
+      "mhb_ikarus_2025:section:0003",
+      "po_css_bsc_2023:section:0024"
+     ]
+    },
+    {
+     "id": "q014",
+     "rank": 3,
+     "latency_ms": 18.5,
+     "retrieved": [
+      "po_applied_physics_msc:section:0023",
+      "po_css_bsc_2023:section:0030",
+      "po_fb4_lesefassung_2024:section:0028",
+      "po_fb4_original:section:0026",
+      "po_applied_physics_msc:section:0016",
+      "po_mba_lesefassung:section:0029",
+      "po_fb4_lesefassung_2024:section:0043",
+      "po_fb4_original:section:0041",
+      "po_mba_lesefassung:section:0010",
+      "po_mba_lesefassung:section:0019"
+     ]
+    },
+    {
+     "id": "q015",
+     "rank": null,
+     "latency_ms": 12.4,
+     "retrieved": [
+      "po_applied_physics_msc:section:0028",
+      "po_mba_lesefassung:section:0028",
+      "po_css_bsc_2023:section:0009",
+      "po_fb4_lesefassung_2024:section:0043",
+      "po_fb4_original:section:0041",
+      "po_applied_physics_msc:section:0029",
+      "po_fb4_original:section:0029",
+      "po_fb4_lesefassung_2024:section:0031",
+      "po_css_bsc_2023:section:0033",
+      "po_css_bsc_2023:section:0027"
+     ]
+    },
+    {
+     "id": "q016",
+     "rank": 3,
+     "latency_ms": 16.2,
+     "retrieved": [
+      "po_applied_physics_msc:section:0026",
+      "po_css_bsc_2023:section:0013",
+      "po_fb4_lesefassung_2024:section:0015",
+      "po_mba_lesefassung:section:0009",
+      "po_mba_lesefassung:section:0002",
+      "po_fb4_original:section:0013",
+      "po_css_bsc_2023:section:0044",
+      "po_fb4_lesefassung_2024:section:0040",
+      "po_fb4_original:section:0038",
+      "po_css_bsc_2023:section:0049"
+     ]
+    },
+    {
+     "id": "q017",
+     "rank": 1,
+     "latency_ms": 12.9,
+     "retrieved": [
+      "po_fb4_original:section:0005",
+      "po_fb4_lesefassung_2024:section:0006",
+      "po_css_bsc_2023:section:0004",
+      "po_mba_lesefassung:section:0010",
+      "po_applied_physics_msc:section:0011",
+      "po_css_bsc_2023:section:0030",
+      "po_fb4_lesefassung_2024:section:0028",
+      "po_fb4_original:section:0026",
+      "po_fb4_lesefassung_2024:section:0029",
+      "po_fb4_original:section:0027"
+     ]
+    },
+    {
+     "id": "q018",
+     "rank": 1,
+     "latency_ms": 17.5,
+     "retrieved": [
+      "po_css_bsc_2023:section:0008",
+      "po_css_bsc_2023:section:0042",
+      "po_css_bsc_2023:section:0003",
+      "po_css_bsc_2023:section:0041",
+      "po_css_bsc_2023:section:0044",
+      "po_css_bsc_2023:section:0047",
+      "po_css_bsc_2023:section:0001",
+      "po_css_bsc_2023:section:0049",
+      "po_css_bsc_2023:section:0046",
+      "po_css_bsc_2023:section:0000"
+     ]
+    },
+    {
+     "id": "q019",
+     "rank": null,
+     "latency_ms": 16.9,
+     "retrieved": [
+      "po_css_bsc_2023:section:0003",
+      "po_css_bsc_2023:section:0042",
+      "po_css_bsc_2023:section:0044",
+      "po_css_bsc_2023:section:0049",
+      "po_css_bsc_2023:section:0000",
+      "po_css_bsc_2023:section:0041",
+      "po_css_bsc_2023:section:0047",
+      "aeo4_fb4_2024:section:0041",
+      "po_css_bsc_2023:section:0002",
+      "po_css_bsc_2023:section:0001"
+     ]
+    },
+    {
+     "id": "q020",
+     "rank": 10,
+     "latency_ms": 14.3,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_fb4_original:section:0028",
+      "po_fb4_lesefassung_2024:section:0005",
+      "po_fb4_original:section:0004",
+      "po_css_bsc_2023:section:0042",
+      "po_fb4_original:section:0024",
+      "po_fb4_lesefassung_2024:section:0026",
+      "po_fb4_lesefassung_2024:section:0000",
+      "po_fb4_original:section:0000",
+      "po_css_bsc_2023:section:0029"
+     ]
+    },
+    {
+     "id": "q021",
+     "rank": 8,
+     "latency_ms": 17.6,
+     "retrieved": [
+      "po_css_bsc_2023:section:0048",
+      "po_css_bsc_2023:section:0041",
+      "po_mba_lesefassung:section:0032",
+      "po_mba_lesefassung:section:0001",
+      "po_css_bsc_2023:section:0046",
+      "po_css_bsc_2023:section:0042",
+      "po_css_bsc_2023:section:0040",
+      "po_mba_lesefassung:section:0021",
+      "po_css_bsc_2023:section:0043",
+      "po_mba_lesefassung:section:0012"
+     ]
+    },
+    {
+     "id": "q022",
+     "rank": 6,
+     "latency_ms": 15.4,
+     "retrieved": [
+      "po_applied_physics_msc:section:0018",
+      "po_mba_lesefassung:section:0011",
+      "po_fb4_original:section:0006",
+      "po_fb4_lesefassung_2024:section:0007",
+      "po_css_bsc_2023:section:0003",
+      "po_mba_lesefassung:section:0026",
+      "po_mba_lesefassung:section:0031",
+      "po_mba_lesefassung:section:0032",
+      "po_mba_lesefassung:section:0001",
+      "po_applied_physics_msc:section:0011"
+     ]
+    },
+    {
+     "id": "q023",
+     "rank": null,
+     "latency_ms": 16.1,
+     "retrieved": [
+      "po_applied_physics_msc:section:0033",
+      "po_applied_physics_msc:section:0004",
+      "po_applied_physics_msc:section:0034",
+      "po_applied_physics_msc:section:0037",
+      "po_applied_physics_msc:section:0002",
+      "po_applied_physics_msc:section:0000",
+      "po_applied_physics_msc:section:0038",
+      "po_applied_physics_msc:section:0035",
+      "po_mba_lesefassung:section:0011",
+      "po_mba_lesefassung:section:0026"
+     ]
+    },
+    {
+     "id": "q024",
+     "rank": null,
+     "latency_ms": 16.2,
+     "retrieved": [
+      "po_applied_physics_msc:section:0033",
+      "po_applied_physics_msc:section:0004",
+      "po_mba_lesefassung:section:0033",
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_fb4_original:section:0028",
+      "po_applied_physics_msc:section:0034",
+      "po_applied_physics_msc:section:0037",
+      "po_mba_lesefassung:section:0027",
+      "po_applied_physics_msc:section:0002",
+      "po_applied_physics_msc:section:0000"
+     ]
+    }
+   ]
+  },
+  {
+   "mode": "vector",
+   "hit_at_1": 0.3333333333333333,
+   "hit_at_3": 0.5833333333333334,
+   "hit_at_5": 0.625,
+   "mrr_at_10": 0.4830357142857143,
+   "p50_ms": 27.097924961708486,
+   "p95_ms": 29.562285053543746,
+   "questions": [
+    {
+     "id": "q001",
+     "rank": 3,
+     "latency_ms": 27.8,
+     "retrieved": [
+      "po_css_bsc_2023:section:0029",
+      "po_css_bsc_2023:section:0028",
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_fb4_original:section:0028",
+      "po_mba_lesefassung:section:0006",
+      "po_mba_lesefassung:section:0033",
+      "po_fb4_lesefassung_2024:section:0002",
+      "po_fb4_original:section:0024",
+      "po_css_bsc_2023:section:0025",
+      "po_applied_physics_msc:section:0024"
+     ]
+    },
+    {
+     "id": "q002",
+     "rank": null,
+     "latency_ms": 28.7,
+     "retrieved": [
+      "aeo4_fb4_2024:section:0001",
+      "po_fb4_lesefassung_2024:section:0003",
+      "po_fb4_original:section:0002",
+      "aeo4_fb4_2024:section:0000",
+      "po_css_bsc_2023:section:0009",
+      "po_css_bsc_2023:section:0001",
+      "po_css_bsc_2023:section:0017",
+      "po_css_bsc_2023:section:0025",
+      "po_fb4_lesefassung_2024:section:0019",
+      "aeo4_fb4_2024:section:0031"
+     ]
+    },
+    {
+     "id": "q003",
+     "rank": 1,
+     "latency_ms": 29.5,
+     "retrieved": [
+      "po_fb4_original:section:0036",
+      "po_fb4_lesefassung_2024:section:0038",
+      "po_css_bsc_2023:section:0004",
+      "po_fb4_original:section:0044",
+      "po_fb4_lesefassung_2024:section:0046",
+      "po_applied_physics_msc:section:0005",
+      "po_fb4_original:section:0032",
+      "po_fb4_lesefassung_2024:section:0034",
+      "po_fb4_lesefassung_2024:section:0068",
+      "po_fb4_original:section:0065"
+     ]
+    },
+    {
+     "id": "q004",
+     "rank": 1,
+     "latency_ms": 28.7,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0046",
+      "po_fb4_original:section:0044",
+      "po_fb4_lesefassung_2024:section:0078",
+      "po_fb4_lesefassung_2024:section:0106",
+      "po_fb4_original:section:0075",
+      "po_fb4_original:section:0046",
+      "aeo4_fb4_2024:section:0028",
+      "po_fb4_original:section:0036",
+      "po_fb4_lesefassung_2024:section:0038",
+      "po_fb4_lesefassung_2024:section:0095"
+     ]
+    },
+    {
+     "id": "q005",
+     "rank": 1,
+     "latency_ms": 27.7,
+     "retrieved": [
+      "po_fb4_original:section:0037",
+      "po_fb4_lesefassung_2024:section:0039",
+      "po_fb4_original:section:0035",
+      "po_fb4_lesefassung_2024:section:0037",
+      "po_fb4_original:section:0042",
+      "po_fb4_lesefassung_2024:section:0010",
+      "po_mba_lesefassung:section:0008",
+      "po_mba_lesefassung:section:0002",
+      "po_fb4_original:section:0009",
+      "po_fb4_lesefassung_2024:section:0043"
+     ]
+    },
+    {
+     "id": "q006",
+     "rank": 10,
+     "latency_ms": 26.4,
+     "retrieved": [
+      "po_css_bsc_2023:section:0022",
+      "po_fb4_lesefassung_2024:section:0056",
+      "po_fb4_lesefassung_2024:section:0068",
+      "po_css_bsc_2023:section:0025",
+      "aeo4_fb4_2024:section:0031",
+      "po_fb4_lesefassung_2024:section:0026",
+      "po_fb4_original:section:0024",
+      "po_fb4_original:section:0032",
+      "po_fb4_original:section:0065",
+      "po_fb4_lesefassung_2024:section:0039"
+     ]
+    },
+    {
+     "id": "q007",
+     "rank": 1,
+     "latency_ms": 24.6,
+     "retrieved": [
+      "po_fb4_original:section:0045",
+      "po_fb4_lesefassung_2024:section:0045",
+      "po_fb4_lesefassung_2024:section:0047",
+      "po_mba_lesefassung:section:0008",
+      "po_fb4_original:section:0043",
+      "po_fb4_original:section:0024",
+      "po_fb4_lesefassung_2024:section:0026",
+      "po_mba_lesefassung:section:0027",
+      "po_fb4_original:section:0037",
+      "po_fb4_lesefassung_2024:section:0039"
+     ]
+    },
+    {
+     "id": "q008",
+     "rank": 1,
+     "latency_ms": 26.8,
+     "retrieved": [
+      "po_fb4_original:section:0045",
+      "po_fb4_lesefassung_2024:section:0047",
+      "po_fb4_lesefassung_2024:section:0045",
+      "po_fb4_original:section:0043",
+      "po_fb4_original:section:0009",
+      "po_mba_lesefassung:section:0025",
+      "po_fb4_lesefassung_2024:section:0039",
+      "po_fb4_original:section:0037",
+      "po_mba_lesefassung:section:0026",
+      "po_fb4_lesefassung_2024:section:0026"
+     ]
+    },
+    {
+     "id": "q009",
+     "rank": null,
+     "latency_ms": 27.3,
+     "retrieved": [
+      "po_fb4_original:section:0083",
+      "aeo4_fb4_2024:section:0017",
+      "po_fb4_lesefassung_2024:section:0067",
+      "po_applied_physics_msc:section:0013",
+      "aeo4_fb4_2024:section:0036",
+      "po_fb4_original:section:0054",
+      "po_fb4_original:section:0094",
+      "po_fb4_original:section:0061",
+      "po_fb4_lesefassung_2024:section:0086",
+      "aeo4_fb4_2024:section:0063"
+     ]
+    },
+    {
+     "id": "q010",
+     "rank": 2,
+     "latency_ms": 26.8,
+     "retrieved": [
+      "po_mba_lesefassung:section:0021",
+      "po_fb4_original:section:0019",
+      "po_fb4_lesefassung_2024:section:0021",
+      "po_applied_physics_msc:section:0010",
+      "po_fb4_original:section:0065",
+      "po_fb4_original:section:0054",
+      "po_fb4_lesefassung_2024:section:0059",
+      "po_fb4_original:section:0064",
+      "po_fb4_lesefassung_2024:section:0113",
+      "po_mba_lesefassung:section:0022"
+     ]
+    },
+    {
+     "id": "q011",
+     "rank": 6,
+     "latency_ms": 27.3,
+     "retrieved": [
+      "aeo4_fb4_2024:section:0031",
+      "aeo4_fb4_2024:section:0037",
+      "po_fb4_original:section:0078",
+      "po_fb4_lesefassung_2024:section:0081",
+      "po_fb4_original:section:0096",
+      "po_fb4_lesefassung_2024:section:0026",
+      "po_fb4_original:section:0024",
+      "po_fb4_lesefassung_2024:section:0056",
+      "po_mba_lesefassung:section:0026",
+      "po_fb4_lesefassung_2024:section:0046"
+     ]
+    },
+    {
+     "id": "q012",
+     "rank": 1,
+     "latency_ms": 27.1,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0025",
+      "po_fb4_lesefassung_2024:section:0047",
+      "po_fb4_lesefassung_2024:section:0024",
+      "po_fb4_original:section:0022",
+      "po_fb4_original:section:0045",
+      "po_applied_physics_msc:section:0017",
+      "po_mba_lesefassung:section:0025",
+      "po_fb4_lesefassung_2024:section:0043",
+      "po_mba_lesefassung:section:0027",
+      "po_css_bsc_2023:section:0024"
+     ]
+    },
+    {
+     "id": "q013",
+     "rank": 1,
+     "latency_ms": 27.1,
+     "retrieved": [
+      "po_fb4_original:section:0026",
+      "po_fb4_lesefassung_2024:section:0028",
+      "po_fb4_original:section:0004",
+      "po_fb4_lesefassung_2024:section:0005",
+      "po_mba_lesefassung:section:0003",
+      "po_css_bsc_2023:section:0030",
+      "po_css_bsc_2023:section:0014",
+      "po_fb4_original:section:0047",
+      "po_fb4_lesefassung_2024:section:0049",
+      "po_css_bsc_2023:section:0036"
+     ]
+    },
+    {
+     "id": "q014",
+     "rank": 2,
+     "latency_ms": 26.4,
+     "retrieved": [
+      "po_css_bsc_2023:section:0030",
+      "po_fb4_original:section:0026",
+      "po_fb4_lesefassung_2024:section:0028",
+      "po_mba_lesefassung:section:0035",
+      "po_applied_physics_msc:section:0023",
+      "po_fb4_lesefassung_2024:section:0049",
+      "po_fb4_original:section:0047",
+      "po_css_bsc_2023:section:0036",
+      "po_mba_lesefassung:section:0034",
+      "po_applied_physics_msc:section:0031"
+     ]
+    },
+    {
+     "id": "q015",
+     "rank": 4,
+     "latency_ms": 28.3,
+     "retrieved": [
+      "po_css_bsc_2023:section:0027",
+      "po_mba_lesefassung:section:0028",
+      "po_applied_physics_msc:section:0028",
+      "po_fb4_lesefassung_2024:section:0027",
+      "po_css_bsc_2023:section:0023",
+      "po_css_bsc_2023:section:0026",
+      "po_fb4_lesefassung_2024:section:0026",
+      "po_fb4_lesefassung_2024:section:0037",
+      "po_fb4_original:section:0035",
+      "po_fb4_original:section:0025"
+     ]
+    },
+    {
+     "id": "q016",
+     "rank": 2,
+     "latency_ms": 26.8,
+     "retrieved": [
+      "po_css_bsc_2023:section:0013",
+      "po_fb4_lesefassung_2024:section:0015",
+      "po_applied_physics_msc:section:0026",
+      "po_mba_lesefassung:section:0009",
+      "po_mba_lesefassung:section:0002",
+      "po_fb4_original:section:0013",
+      "po_applied_physics_msc:section:0027",
+      "po_fb4_original:section:0014",
+      "po_fb4_lesefassung_2024:section:0016",
+      "po_fb4_lesefassung_2024:section:0044"
+     ]
+    },
+    {
+     "id": "q017",
+     "rank": 2,
+     "latency_ms": 26.1,
+     "retrieved": [
+      "po_applied_physics_msc:section:0011",
+      "po_fb4_lesefassung_2024:section:0006",
+      "po_mba_lesefassung:section:0010",
+      "po_fb4_original:section:0005",
+      "po_fb4_lesefassung_2024:section:0028",
+      "po_fb4_original:section:0026",
+      "po_css_bsc_2023:section:0030",
+      "po_applied_physics_msc:section:0023",
+      "po_mba_lesefassung:section:0029",
+      "po_applied_physics_msc:section:0012"
+     ]
+    },
+    {
+     "id": "q018",
+     "rank": null,
+     "latency_ms": 27.3,
+     "retrieved": [
+      "po_css_bsc_2023:section:0042",
+      "po_css_bsc_2023:section:0049",
+      "po_css_bsc_2023:section:0001",
+      "po_css_bsc_2023:section:0002",
+      "po_css_bsc_2023:section:0003",
+      "po_css_bsc_2023:section:0044",
+      "po_fb4_lesefassung_2024:section:0037",
+      "po_fb4_original:section:0035",
+      "po_css_bsc_2023:section:0041",
+      "po_css_bsc_2023:section:0000"
+     ]
+    },
+    {
+     "id": "q019",
+     "rank": 7,
+     "latency_ms": 26.1,
+     "retrieved": [
+      "po_css_bsc_2023:section:0042",
+      "po_css_bsc_2023:section:0049",
+      "po_css_bsc_2023:section:0002",
+      "po_css_bsc_2023:section:0003",
+      "po_css_bsc_2023:section:0000",
+      "po_fb4_original:section:0083",
+      "po_css_bsc_2023:section:0022",
+      "po_css_bsc_2023:section:0001",
+      "po_css_bsc_2023:section:0041",
+      "po_css_bsc_2023:section:0025"
+     ]
+    },
+    {
+     "id": "q020",
+     "rank": 1,
+     "latency_ms": 27.4,
+     "retrieved": [
+      "po_css_bsc_2023:section:0028",
+      "po_css_bsc_2023:section:0049",
+      "po_css_bsc_2023:section:0042",
+      "po_css_bsc_2023:section:0044",
+      "po_css_bsc_2023:section:0029",
+      "po_css_bsc_2023:section:0041",
+      "po_css_bsc_2023:section:0047",
+      "po_fb4_original:section:0043",
+      "po_css_bsc_2023:section:0046",
+      "po_fb4_lesefassung_2024:section:0030"
+     ]
+    },
+    {
+     "id": "q021",
+     "rank": 10,
+     "latency_ms": 26.1,
+     "retrieved": [
+      "po_mba_lesefassung:section:0008",
+      "po_fb4_lesefassung_2024:section:0059",
+      "po_fb4_original:section:0064",
+      "po_mba_lesefassung:section:0007",
+      "po_fb4_original:section:0065",
+      "po_fb4_original:section:0057",
+      "po_fb4_original:section:0095",
+      "po_fb4_original:section:0054",
+      "po_fb4_lesefassung_2024:section:0067",
+      "po_mba_lesefassung:section:0021"
+     ]
+    },
+    {
+     "id": "q022",
+     "rank": 2,
+     "latency_ms": 26.0,
+     "retrieved": [
+      "po_mba_lesefassung:section:0008",
+      "po_mba_lesefassung:section:0026",
+      "po_fb4_lesefassung_2024:section:0025",
+      "po_mba_lesefassung:section:0001",
+      "po_fb4_original:section:0024",
+      "po_fb4_lesefassung_2024:section:0047",
+      "po_fb4_lesefassung_2024:section:0026",
+      "po_applied_physics_msc:section:0018",
+      "po_mba_lesefassung:section:0007",
+      "po_fb4_original:section:0045"
+     ]
+    },
+    {
+     "id": "q023",
+     "rank": null,
+     "latency_ms": 27.4,
+     "retrieved": [
+      "po_applied_physics_msc:section:0002",
+      "po_applied_physics_msc:section:0000",
+      "po_applied_physics_msc:section:0033",
+      "po_applied_physics_msc:section:0004",
+      "po_mba_lesefassung:section:0026",
+      "po_fb4_original:section:0044",
+      "po_fb4_lesefassung_2024:section:0046",
+      "po_fb4_original:section:0096",
+      "po_fb4_original:section:0043",
+      "po_fb4_lesefassung_2024:section:0045"
+     ]
+    },
+    {
+     "id": "q024",
+     "rank": null,
+     "latency_ms": 29.6,
+     "retrieved": [
+      "po_mba_lesefassung:section:0027",
+      "po_applied_physics_msc:section:0004",
+      "po_fb4_original:section:0024",
+      "po_applied_physics_msc:section:0002",
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_applied_physics_msc:section:0033",
+      "po_fb4_original:section:0028",
+      "po_applied_physics_msc:section:0000",
+      "po_mba_lesefassung:section:0033",
+      "po_applied_physics_msc:section:0024"
+     ]
+    }
+   ]
+  },
+  {
+   "mode": "hybrid",
+   "hit_at_1": 0.5,
+   "hit_at_3": 0.6666666666666666,
+   "hit_at_5": 0.75,
+   "mrr_at_10": 0.5986607142857142,
+   "p50_ms": 38.7883479706943,
+   "p95_ms": 44.96074002236128,
+   "questions": [
+    {
+     "id": "q001",
+     "rank": 1,
+     "latency_ms": 43.1,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_fb4_original:section:0028",
+      "po_css_bsc_2023:section:0028",
+      "po_css_bsc_2023:section:0029",
+      "po_fb4_original:section:0024",
+      "po_mba_lesefassung:section:0033",
+      "po_applied_physics_msc:section:0025",
+      "po_mba_lesefassung:section:0006",
+      "po_fb4_original:section:0047",
+      "po_fb4_lesefassung_2024:section:0049"
+     ]
+    },
+    {
+     "id": "q002",
+     "rank": 1,
+     "latency_ms": 42.6,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_fb4_original:section:0028",
+      "po_css_bsc_2023:section:0001",
+      "po_mba_lesefassung:section:0001",
+      "po_mba_lesefassung:section:0033",
+      "po_mba_lesefassung:section:0027",
+      "po_mba_lesefassung:section:0005",
+      "po_css_bsc_2023:section:0025",
+      "po_fb4_original:section:0034",
+      "po_fb4_lesefassung_2024:section:0036"
+     ]
+    },
+    {
+     "id": "q003",
+     "rank": 1,
+     "latency_ms": 43.9,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0038",
+      "po_fb4_original:section:0036",
+      "po_fb4_original:section:0044",
+      "po_fb4_lesefassung_2024:section:0046",
+      "po_css_bsc_2023:section:0004",
+      "po_applied_physics_msc:section:0005",
+      "po_fb4_original:section:0032",
+      "po_fb4_lesefassung_2024:section:0003",
+      "po_fb4_lesefassung_2024:section:0034",
+      "po_fb4_original:section:0002"
+     ]
+    },
+    {
+     "id": "q004",
+     "rank": 1,
+     "latency_ms": 38.1,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0046",
+      "po_fb4_original:section:0044",
+      "po_fb4_lesefassung_2024:section:0038",
+      "po_fb4_original:section:0036",
+      "po_fb4_original:section:0001",
+      "po_mba_lesefassung:section:0007",
+      "po_applied_physics_msc:section:0005",
+      "po_mba_lesefassung:section:0008",
+      "po_fb4_lesefassung_2024:section:0058",
+      "po_fb4_original:section:0056"
+     ]
+    },
+    {
+     "id": "q005",
+     "rank": 1,
+     "latency_ms": 37.7,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0039",
+      "po_fb4_original:section:0037",
+      "po_fb4_original:section:0035",
+      "po_fb4_lesefassung_2024:section:0037",
+      "po_fb4_lesefassung_2024:section:0043",
+      "po_applied_physics_msc:section:0017",
+      "po_css_bsc_2023:section:0049",
+      "po_fb4_original:section:0041",
+      "po_css_bsc_2023:section:0022",
+      "po_css_bsc_2023:section:0005"
+     ]
+    },
+    {
+     "id": "q006",
+     "rank": 3,
+     "latency_ms": 43.3,
+     "retrieved": [
+      "po_css_bsc_2023:section:0022",
+      "po_fb4_lesefassung_2024:section:0056",
+      "po_fb4_lesefassung_2024:section:0039",
+      "po_fb4_original:section:0037",
+      "po_css_bsc_2023:section:0023",
+      "po_css_bsc_2023:section:0024",
+      "po_fb4_original:section:0054",
+      "po_css_bsc_2023:section:0025",
+      "po_fb4_original:section:0024",
+      "po_fb4_lesefassung_2024:section:0037"
+     ]
+    },
+    {
+     "id": "q007",
+     "rank": 4,
+     "latency_ms": 37.7,
+     "retrieved": [
+      "po_fb4_original:section:0009",
+      "po_fb4_lesefassung_2024:section:0010",
+      "po_mba_lesefassung:section:0027",
+      "po_fb4_original:section:0045",
+      "po_fb4_lesefassung_2024:section:0047",
+      "po_mba_lesefassung:section:0008",
+      "po_mba_lesefassung:section:0007",
+      "po_mba_lesefassung:section:0026",
+      "po_fb4_lesefassung_2024:section:0045",
+      "po_fb4_original:section:0043"
+     ]
+    },
+    {
+     "id": "q008",
+     "rank": 1,
+     "latency_ms": 36.9,
+     "retrieved": [
+      "po_fb4_original:section:0045",
+      "po_fb4_lesefassung_2024:section:0047",
+      "po_fb4_lesefassung_2024:section:0039",
+      "po_fb4_original:section:0037",
+      "po_fb4_original:section:0009",
+      "po_fb4_lesefassung_2024:section:0045",
+      "po_fb4_original:section:0043",
+      "po_fb4_lesefassung_2024:section:0010",
+      "po_mba_lesefassung:section:0008",
+      "po_css_bsc_2023:section:0022"
+     ]
+    },
+    {
+     "id": "q009",
+     "rank": null,
+     "latency_ms": 43.3,
+     "retrieved": [
+      "po_fb4_original:section:0083",
+      "aeo4_fb4_2024:section:0017",
+      "po_fb4_original:section:0094",
+      "aeo4_fb4_2024:section:0036",
+      "po_fb4_lesefassung_2024:section:0067",
+      "po_applied_physics_msc:section:0013",
+      "po_fb4_lesefassung_2024:section:0086",
+      "po_css_bsc_2023:section:0017",
+      "po_fb4_original:section:0054",
+      "po_css_bsc_2023:section:0016"
+     ]
+    },
+    {
+     "id": "q010",
+     "rank": 1,
+     "latency_ms": 39.5,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0021",
+      "po_fb4_original:section:0019",
+      "po_css_bsc_2023:section:0018",
+      "po_applied_physics_msc:section:0014",
+      "po_applied_physics_msc:section:0020",
+      "po_mba_lesefassung:section:0021",
+      "po_css_bsc_2023:section:0016",
+      "po_applied_physics_msc:section:0010",
+      "po_css_bsc_2023:section:0019",
+      "po_fb4_lesefassung_2024:section:0018"
+     ]
+    },
+    {
+     "id": "q011",
+     "rank": 4,
+     "latency_ms": 42.5,
+     "retrieved": [
+      "aeo4_fb4_2024:section:0031",
+      "po_fb4_lesefassung_2024:section:0046",
+      "po_fb4_original:section:0044",
+      "po_fb4_original:section:0024",
+      "po_fb4_lesefassung_2024:section:0026",
+      "po_fb4_lesefassung_2024:section:0047",
+      "po_fb4_lesefassung_2024:section:0073",
+      "po_fb4_original:section:0045",
+      "po_mba_lesefassung:section:0025",
+      "po_fb4_original:section:0078"
+     ]
+    },
+    {
+     "id": "q012",
+     "rank": 1,
+     "latency_ms": 34.8,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0024",
+      "po_fb4_lesefassung_2024:section:0025",
+      "po_fb4_original:section:0022",
+      "po_css_bsc_2023:section:0024",
+      "po_fb4_lesefassung_2024:section:0036",
+      "po_fb4_original:section:0034",
+      "aeo4_fb4_2024:section:0025",
+      "aeo4_fb4_2024:section:0027",
+      "po_fb4_lesefassung_2024:section:0077",
+      "po_mba_lesefassung:section:0027"
+     ]
+    },
+    {
+     "id": "q013",
+     "rank": 1,
+     "latency_ms": 39.1,
+     "retrieved": [
+      "po_fb4_original:section:0026",
+      "po_fb4_lesefassung_2024:section:0028",
+      "po_css_bsc_2023:section:0030",
+      "po_css_bsc_2023:section:0031",
+      "po_mba_lesefassung:section:0003",
+      "po_applied_physics_msc:section:0023",
+      "po_fb4_lesefassung_2024:section:0043",
+      "po_fb4_original:section:0041",
+      "po_fb4_lesefassung_2024:section:0029",
+      "po_applied_physics_msc:section:0011"
+     ]
+    },
+    {
+     "id": "q014",
+     "rank": 2,
+     "latency_ms": 39.7,
+     "retrieved": [
+      "po_css_bsc_2023:section:0030",
+      "po_fb4_lesefassung_2024:section:0028",
+      "po_applied_physics_msc:section:0023",
+      "po_fb4_original:section:0026",
+      "po_mba_lesefassung:section:0029",
+      "po_mba_lesefassung:section:0003",
+      "po_fb4_original:section:0041",
+      "po_fb4_lesefassung_2024:section:0043",
+      "po_fb4_lesefassung_2024:section:0029",
+      "po_css_bsc_2023:section:0031"
+     ]
+    },
+    {
+     "id": "q015",
+     "rank": 10,
+     "latency_ms": 32.5,
+     "retrieved": [
+      "po_applied_physics_msc:section:0028",
+      "po_mba_lesefassung:section:0028",
+      "po_css_bsc_2023:section:0027",
+      "po_fb4_original:section:0029",
+      "po_mba_lesefassung:section:0031",
+      "po_fb4_lesefassung_2024:section:0031",
+      "po_applied_physics_msc:section:0039",
+      "po_applied_physics_msc:section:0001",
+      "po_applied_physics_msc:section:0021",
+      "po_fb4_lesefassung_2024:section:0027"
+     ]
+    },
+    {
+     "id": "q016",
+     "rank": 3,
+     "latency_ms": 36.1,
+     "retrieved": [
+      "po_css_bsc_2023:section:0013",
+      "po_applied_physics_msc:section:0026",
+      "po_fb4_lesefassung_2024:section:0015",
+      "po_mba_lesefassung:section:0009",
+      "po_mba_lesefassung:section:0002",
+      "po_fb4_original:section:0013",
+      "po_fb4_lesefassung_2024:section:0036",
+      "po_fb4_original:section:0034",
+      "po_applied_physics_msc:section:0029",
+      "po_fb4_original:section:0072"
+     ]
+    },
+    {
+     "id": "q017",
+     "rank": 1,
+     "latency_ms": 33.5,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0006",
+      "po_fb4_original:section:0005",
+      "po_applied_physics_msc:section:0011",
+      "po_mba_lesefassung:section:0010",
+      "po_fb4_original:section:0026",
+      "po_css_bsc_2023:section:0030",
+      "po_fb4_lesefassung_2024:section:0028",
+      "po_css_bsc_2023:section:0004",
+      "po_fb4_lesefassung_2024:section:0029",
+      "po_applied_physics_msc:section:0023"
+     ]
+    },
+    {
+     "id": "q018",
+     "rank": 7,
+     "latency_ms": 38.8,
+     "retrieved": [
+      "po_css_bsc_2023:section:0042",
+      "po_css_bsc_2023:section:0003",
+      "po_css_bsc_2023:section:0049",
+      "po_css_bsc_2023:section:0001",
+      "po_css_bsc_2023:section:0044",
+      "po_css_bsc_2023:section:0041",
+      "po_css_bsc_2023:section:0008",
+      "po_css_bsc_2023:section:0002",
+      "po_css_bsc_2023:section:0000",
+      "po_css_bsc_2023:section:0046"
+     ]
+    },
+    {
+     "id": "q019",
+     "rank": null,
+     "latency_ms": 38.8,
+     "retrieved": [
+      "po_css_bsc_2023:section:0042",
+      "po_css_bsc_2023:section:0003",
+      "po_css_bsc_2023:section:0049",
+      "po_css_bsc_2023:section:0000",
+      "po_css_bsc_2023:section:0002",
+      "po_css_bsc_2023:section:0044",
+      "po_css_bsc_2023:section:0041",
+      "po_css_bsc_2023:section:0001",
+      "po_fb4_original:section:0083",
+      "po_fb4_lesefassung_2024:section:0111"
+     ]
+    },
+    {
+     "id": "q020",
+     "rank": 3,
+     "latency_ms": 36.2,
+     "retrieved": [
+      "po_css_bsc_2023:section:0042",
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_css_bsc_2023:section:0028",
+      "po_fb4_original:section:0028",
+      "po_css_bsc_2023:section:0049",
+      "po_css_bsc_2023:section:0029",
+      "po_css_bsc_2023:section:0044",
+      "po_mba_lesefassung:section:0033",
+      "po_css_bsc_2023:section:0041",
+      "po_css_bsc_2023:section:0047"
+     ]
+    },
+    {
+     "id": "q021",
+     "rank": 1,
+     "latency_ms": 39.0,
+     "retrieved": [
+      "po_mba_lesefassung:section:0021",
+      "po_mba_lesefassung:section:0007",
+      "po_mba_lesefassung:section:0001",
+      "po_css_bsc_2023:section:0040",
+      "po_mba_lesefassung:section:0002",
+      "po_css_bsc_2023:section:0048",
+      "po_mba_lesefassung:section:0008",
+      "po_css_bsc_2023:section:0041",
+      "po_fb4_lesefassung_2024:section:0059",
+      "po_fb4_original:section:0064"
+     ]
+    },
+    {
+     "id": "q022",
+     "rank": 1,
+     "latency_ms": 35.2,
+     "retrieved": [
+      "po_mba_lesefassung:section:0026",
+      "po_applied_physics_msc:section:0018",
+      "po_mba_lesefassung:section:0001",
+      "po_css_bsc_2023:section:0022",
+      "po_mba_lesefassung:section:0032",
+      "po_fb4_lesefassung_2024:section:0025",
+      "po_mba_lesefassung:section:0008",
+      "po_fb4_original:section:0024",
+      "po_fb4_lesefassung_2024:section:0026",
+      "po_fb4_lesefassung_2024:section:0047"
+     ]
+    },
+    {
+     "id": "q023",
+     "rank": 8,
+     "latency_ms": 36.3,
+     "retrieved": [
+      "po_applied_physics_msc:section:0033",
+      "po_applied_physics_msc:section:0002",
+      "po_applied_physics_msc:section:0004",
+      "po_applied_physics_msc:section:0000",
+      "po_mba_lesefassung:section:0026",
+      "po_applied_physics_msc:section:0034",
+      "po_mba_lesefassung:section:0025",
+      "po_applied_physics_msc:section:0018",
+      "po_applied_physics_msc:section:0037",
+      "po_mba_lesefassung:section:0027"
+     ]
+    },
+    {
+     "id": "q024",
+     "rank": null,
+     "latency_ms": 37.8,
+     "retrieved": [
+      "po_applied_physics_msc:section:0004",
+      "po_applied_physics_msc:section:0033",
+      "po_mba_lesefassung:section:0027",
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_mba_lesefassung:section:0033",
+      "po_fb4_original:section:0028",
+      "po_applied_physics_msc:section:0002",
+      "po_fb4_original:section:0024",
+      "po_applied_physics_msc:section:0000",
+      "po_fb4_lesefassung_2024:section:0026"
+     ]
+    }
+   ]
+  },
+  {
+   "mode": "hybrid_rerank",
+   "hit_at_1": 0.375,
+   "hit_at_3": 0.8333333333333334,
+   "hit_at_5": 0.9583333333333334,
+   "mrr_at_10": 0.6145833333333334,
+   "p50_ms": 1763.3755030110478,
+   "p95_ms": 1941.486260970123,
+   "questions": [
+    {
+     "id": "q001",
+     "rank": 2,
+     "latency_ms": 1812.7,
+     "retrieved": [
+      "po_css_bsc_2023:section:0028",
+      "po_fb4_original:section:0028",
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_applied_physics_msc:section:0025",
+      "po_fb4_original:section:0024",
+      "po_css_bsc_2023:section:0029",
+      "po_css_bsc_2023:section:0025",
+      "po_mba_lesefassung:section:0033",
+      "po_fb4_lesefassung_2024:section:0026",
+      "po_mba_lesefassung:section:0006"
+     ]
+    },
+    {
+     "id": "q002",
+     "rank": 4,
+     "latency_ms": 1774.2,
+     "retrieved": [
+      "aeo4_fb4_2024:section:0001",
+      "aeo4_fb4_2024:section:0000",
+      "po_mba_lesefassung:section:0003",
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_fb4_original:section:0028",
+      "po_mba_lesefassung:section:0001",
+      "po_fb4_original:section:0034",
+      "po_mba_lesefassung:section:0005",
+      "po_fb4_lesefassung_2024:section:0036",
+      "po_css_bsc_2023:section:0030"
+     ]
+    },
+    {
+     "id": "q003",
+     "rank": 2,
+     "latency_ms": 1625.4,
+     "retrieved": [
+      "po_css_bsc_2023:section:0004",
+      "po_fb4_lesefassung_2024:section:0038",
+      "po_fb4_original:section:0036",
+      "po_applied_physics_msc:section:0005",
+      "po_fb4_lesefassung_2024:section:0001",
+      "po_mba_lesefassung:section:0007",
+      "po_fb4_original:section:0000",
+      "po_fb4_original:section:0044",
+      "po_fb4_lesefassung_2024:section:0046",
+      "po_fb4_lesefassung_2024:section:0000"
+     ]
+    },
+    {
+     "id": "q004",
+     "rank": 1,
+     "latency_ms": 1636.7,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0046",
+      "po_fb4_original:section:0044",
+      "po_applied_physics_msc:section:0005",
+      "po_fb4_lesefassung_2024:section:0038",
+      "po_fb4_original:section:0036",
+      "po_css_bsc_2023:section:0004",
+      "po_mba_lesefassung:section:0007",
+      "po_fb4_original:section:0043",
+      "po_fb4_original:section:0001",
+      "po_fb4_original:section:0046"
+     ]
+    },
+    {
+     "id": "q005",
+     "rank": 1,
+     "latency_ms": 1690.9,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0039",
+      "po_fb4_original:section:0037",
+      "po_css_bsc_2023:section:0022",
+      "po_css_bsc_2023:section:0008",
+      "po_fb4_lesefassung_2024:section:0043",
+      "po_fb4_original:section:0041",
+      "po_applied_physics_msc:section:0018",
+      "po_fb4_original:section:0045",
+      "po_fb4_lesefassung_2024:section:0047",
+      "po_css_bsc_2023:section:0023"
+     ]
+    },
+    {
+     "id": "q006",
+     "rank": 4,
+     "latency_ms": 1755.3,
+     "retrieved": [
+      "po_css_bsc_2023:section:0022",
+      "po_applied_physics_msc:section:0005",
+      "po_css_bsc_2023:section:0024",
+      "po_fb4_lesefassung_2024:section:0039",
+      "po_fb4_original:section:0037",
+      "po_css_bsc_2023:section:0023",
+      "po_fb4_lesefassung_2024:section:0037",
+      "po_fb4_original:section:0035",
+      "po_fb4_original:section:0022",
+      "po_fb4_lesefassung_2024:section:0026"
+     ]
+    },
+    {
+     "id": "q007",
+     "rank": 3,
+     "latency_ms": 1754.3,
+     "retrieved": [
+      "po_mba_lesefassung:section:0008",
+      "po_applied_physics_msc:section:0018",
+      "po_fb4_lesefassung_2024:section:0047",
+      "po_fb4_original:section:0045",
+      "po_mba_lesefassung:section:0007",
+      "po_applied_physics_msc:section:0005",
+      "po_fb4_lesefassung_2024:section:0043",
+      "po_fb4_lesefassung_2024:section:0045",
+      "po_fb4_original:section:0043",
+      "po_css_bsc_2023:section:0023"
+     ]
+    },
+    {
+     "id": "q008",
+     "rank": 1,
+     "latency_ms": 1710.1,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0047",
+      "po_fb4_original:section:0045",
+      "po_mba_lesefassung:section:0007",
+      "po_fb4_lesefassung_2024:section:0039",
+      "po_fb4_original:section:0037",
+      "po_applied_physics_msc:section:0018",
+      "po_css_bsc_2023:section:0022",
+      "po_mba_lesefassung:section:0025",
+      "po_fb4_lesefassung_2024:section:0045",
+      "po_fb4_original:section:0043"
+     ]
+    },
+    {
+     "id": "q009",
+     "rank": 3,
+     "latency_ms": 1914.7,
+     "retrieved": [
+      "po_fb4_original:section:0093",
+      "aeo4_fb4_2024:section:0013",
+      "po_fb4_lesefassung_2024:section:0018",
+      "po_fb4_lesefassung_2024:section:0063",
+      "po_fb4_lesefassung_2024:section:0084",
+      "po_fb4_original:section:0064",
+      "aeo4_fb4_2024:section:0063",
+      "po_applied_physics_msc:section:0013",
+      "po_fb4_lesefassung_2024:section:0072",
+      "aeo4_fb4_2024:section:0036"
+     ]
+    },
+    {
+     "id": "q010",
+     "rank": 2,
+     "latency_ms": 1680.0,
+     "retrieved": [
+      "po_applied_physics_msc:section:0014",
+      "po_fb4_lesefassung_2024:section:0021",
+      "po_fb4_original:section:0019",
+      "po_mba_lesefassung:section:0021",
+      "po_css_bsc_2023:section:0018",
+      "po_fb4_original:section:0064",
+      "po_fb4_lesefassung_2024:section:0018",
+      "po_fb4_original:section:0016",
+      "po_css_bsc_2023:section:0016",
+      "po_fb4_lesefassung_2024:section:0113"
+     ]
+    },
+    {
+     "id": "q011",
+     "rank": 1,
+     "latency_ms": 1641.1,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0024",
+      "po_fb4_original:section:0022",
+      "po_fb4_original:section:0070",
+      "po_fb4_lesefassung_2024:section:0046",
+      "po_fb4_original:section:0044",
+      "aeo4_fb4_2024:section:0023",
+      "po_fb4_lesefassung_2024:section:0073",
+      "po_fb4_original:section:0096",
+      "po_mba_lesefassung:section:0025",
+      "po_fb4_lesefassung_2024:section:0026"
+     ]
+    },
+    {
+     "id": "q012",
+     "rank": 1,
+     "latency_ms": 1769.8,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0025",
+      "po_css_bsc_2023:section:0024",
+      "po_fb4_lesefassung_2024:section:0024",
+      "po_fb4_original:section:0022",
+      "po_fb4_original:section:0034",
+      "po_fb4_lesefassung_2024:section:0036",
+      "po_fb4_lesefassung_2024:section:0032",
+      "po_mba_lesefassung:section:0032",
+      "po_fb4_original:section:0091",
+      "aeo4_fb4_2024:section:0029"
+     ]
+    },
+    {
+     "id": "q013",
+     "rank": 2,
+     "latency_ms": 1854.0,
+     "retrieved": [
+      "po_css_bsc_2023:section:0030",
+      "po_fb4_original:section:0026",
+      "po_fb4_lesefassung_2024:section:0028",
+      "po_mba_lesefassung:section:0029",
+      "po_applied_physics_msc:section:0023",
+      "po_css_bsc_2023:section:0031",
+      "po_fb4_lesefassung_2024:section:0029",
+      "po_fb4_original:section:0027",
+      "po_applied_physics_msc:section:0011",
+      "po_fb4_lesefassung_2024:section:0005"
+     ]
+    },
+    {
+     "id": "q014",
+     "rank": 3,
+     "latency_ms": 1763.4,
+     "retrieved": [
+      "po_applied_physics_msc:section:0023",
+      "po_css_bsc_2023:section:0030",
+      "po_fb4_lesefassung_2024:section:0028",
+      "po_fb4_original:section:0026",
+      "po_applied_physics_msc:section:0016",
+      "po_mba_lesefassung:section:0029",
+      "po_fb4_lesefassung_2024:section:0029",
+      "po_fb4_original:section:0027",
+      "po_css_bsc_2023:section:0031",
+      "po_applied_physics_msc:section:0011"
+     ]
+    },
+    {
+     "id": "q015",
+     "rank": 4,
+     "latency_ms": 1941.5,
+     "retrieved": [
+      "po_applied_physics_msc:section:0028",
+      "po_css_bsc_2023:section:0027",
+      "po_css_bsc_2023:section:0026",
+      "po_fb4_original:section:0025",
+      "po_fb4_lesefassung_2024:section:0027",
+      "po_mba_lesefassung:section:0028",
+      "po_applied_physics_msc:section:0026",
+      "po_applied_physics_msc:section:0029",
+      "po_applied_physics_msc:section:0021",
+      "po_mba_lesefassung:section:0031"
+     ]
+    },
+    {
+     "id": "q016",
+     "rank": 2,
+     "latency_ms": 1727.5,
+     "retrieved": [
+      "po_applied_physics_msc:section:0026",
+      "po_fb4_lesefassung_2024:section:0015",
+      "po_css_bsc_2023:section:0013",
+      "po_fb4_original:section:0013",
+      "po_mba_lesefassung:section:0009",
+      "po_css_bsc_2023:section:0049",
+      "po_applied_physics_msc:section:0027",
+      "po_css_bsc_2023:section:0044",
+      "po_fb4_lesefassung_2024:section:0016",
+      "po_fb4_original:section:0034"
+     ]
+    },
+    {
+     "id": "q017",
+     "rank": 1,
+     "latency_ms": 1791.5,
+     "retrieved": [
+      "po_fb4_original:section:0005",
+      "po_fb4_lesefassung_2024:section:0006",
+      "po_mba_lesefassung:section:0010",
+      "po_css_bsc_2023:section:0004",
+      "po_applied_physics_msc:section:0011",
+      "po_fb4_lesefassung_2024:section:0029",
+      "po_fb4_original:section:0027",
+      "po_css_bsc_2023:section:0031",
+      "po_applied_physics_msc:section:0023",
+      "po_mba_lesefassung:section:0029"
+     ]
+    },
+    {
+     "id": "q018",
+     "rank": 1,
+     "latency_ms": 1775.8,
+     "retrieved": [
+      "po_css_bsc_2023:section:0008",
+      "po_css_bsc_2023:section:0042",
+      "po_css_bsc_2023:section:0049",
+      "po_css_bsc_2023:section:0003",
+      "po_css_bsc_2023:section:0044",
+      "po_css_bsc_2023:section:0047",
+      "po_css_bsc_2023:section:0000",
+      "po_css_bsc_2023:section:0046",
+      "po_fb4_original:section:0035",
+      "po_fb4_lesefassung_2024:section:0037"
+     ]
+    },
+    {
+     "id": "q019",
+     "rank": 3,
+     "latency_ms": 1903.9,
+     "retrieved": [
+      "po_css_bsc_2023:section:0042",
+      "po_fb4_original:section:0093",
+      "po_css_bsc_2023:section:0022",
+      "po_css_bsc_2023:section:0049",
+      "po_css_bsc_2023:section:0044",
+      "po_fb4_original:section:0101",
+      "po_fb4_lesefassung_2024:section:0111",
+      "po_css_bsc_2023:section:0000",
+      "po_css_bsc_2023:section:0008",
+      "aeo4_fb4_2024:section:0063"
+     ]
+    },
+    {
+     "id": "q020",
+     "rank": 1,
+     "latency_ms": 1798.1,
+     "retrieved": [
+      "po_css_bsc_2023:section:0028",
+      "po_css_bsc_2023:section:0042",
+      "po_fb4_original:section:0028",
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_css_bsc_2023:section:0049",
+      "po_mba_lesefassung:section:0033",
+      "po_css_bsc_2023:section:0044",
+      "po_css_bsc_2023:section:0029",
+      "po_css_bsc_2023:section:0047",
+      "po_css_bsc_2023:section:0038"
+     ]
+    },
+    {
+     "id": "q021",
+     "rank": 2,
+     "latency_ms": 1777.2,
+     "retrieved": [
+      "po_mba_lesefassung:section:0007",
+      "po_mba_lesefassung:section:0021",
+      "po_mba_lesefassung:section:0008",
+      "po_fb4_original:section:0095",
+      "po_fb4_original:section:0064",
+      "po_fb4_original:section:0054",
+      "po_css_bsc_2023:section:0048",
+      "po_css_bsc_2023:section:0041",
+      "po_css_bsc_2023:section:0040",
+      "po_mba_lesefassung:section:0002"
+     ]
+    },
+    {
+     "id": "q022",
+     "rank": 1,
+     "latency_ms": 1711.8,
+     "retrieved": [
+      "po_mba_lesefassung:section:0026",
+      "po_applied_physics_msc:section:0018",
+      "po_css_bsc_2023:section:0022",
+      "po_fb4_original:section:0023",
+      "po_fb4_lesefassung_2024:section:0025",
+      "po_fb4_original:section:0022",
+      "po_fb4_lesefassung_2024:section:0024",
+      "po_mba_lesefassung:section:0025",
+      "po_fb4_original:section:0024",
+      "po_fb4_lesefassung_2024:section:0026"
+     ]
+    },
+    {
+     "id": "q023",
+     "rank": 2,
+     "latency_ms": 1748.7,
+     "retrieved": [
+      "po_mba_lesefassung:section:0026",
+      "po_applied_physics_msc:section:0018",
+      "po_fb4_lesefassung_2024:section:0024",
+      "po_fb4_original:section:0022",
+      "po_mba_lesefassung:section:0025",
+      "po_applied_physics_msc:section:0033",
+      "po_applied_physics_msc:section:0034",
+      "po_fb4_lesefassung_2024:section:0021",
+      "po_fb4_original:section:0019",
+      "po_fb4_lesefassung_2024:section:0026"
+     ]
+    },
+    {
+     "id": "q024",
+     "rank": 6,
+     "latency_ms": 1771.9,
+     "retrieved": [
+      "po_fb4_lesefassung_2024:section:0030",
+      "po_fb4_original:section:0028",
+      "po_mba_lesefassung:section:0027",
+      "po_fb4_original:section:0024",
+      "po_css_bsc_2023:section:0028",
+      "po_applied_physics_msc:section:0025",
+      "po_mba_lesefassung:section:0033",
+      "po_mba_lesefassung:section:0026",
+      "po_fb4_lesefassung_2024:section:0026",
+      "po_css_bsc_2023:section:0025"
+     ]
+    }
+   ]
+  }
+ ]
+}

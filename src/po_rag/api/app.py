@@ -14,11 +14,11 @@ from fastapi import FastAPI, HTTPException, Response, status  # Web framework + 
 from pydantic import BaseModel, Field  # Request/response schemas (also shown in /docs).
 
 from po_rag import __version__  # Reported by /health so we can see what is deployed.
-from po_rag.answer import PgVectorRetriever, Retriever, answer_question, load_template
+from po_rag.answer import Retriever, answer_question, load_template
 from po_rag.config import Settings, load_settings  # Env-based configuration.
 from po_rag.db import DbStatus, check_database  # Readiness check against Postgres.
-from po_rag.embedding import make_embedder  # Local query embedder for the default retriever.
 from po_rag.llm import ChatModel, LLMClient, LLMError  # LLM interface, OpenAI-SDK client.
+from po_rag.retrieval import make_retriever  # Default retriever for the configured mode.
 
 DbCheck = Callable[[Settings], DbStatus]  # settings -> status; tests pass a fake.
 
@@ -58,7 +58,7 @@ class SourceOut(BaseModel):
     section_numbers: list[str]
     page_numbers: list[int]
     section_title: str | None
-    score: float  # Cosine similarity of the chunk to the question.
+    score: float  # Higher = better; scale depends on the retrieval mode (cosine, RRF, ...).
     cited: bool
     text: str  # Chunk text, so a reader can check the claim against the source.
 
@@ -104,8 +104,7 @@ def create_app(
         Raises ImportError if sentence-transformers (the [embed] extra) is missing."""
         with lock:
             if "r" not in lazy:
-                embedder = make_embedder("model", cfg.embedding_model)  # Must match ingestion.
-                lazy["r"] = PgVectorRetriever(cfg.database_url, embedder, cfg.db_timeout_s)
+                lazy["r"] = make_retriever(cfg)  # Loads the models the configured mode needs.
             return lazy["r"]
 
     app = FastAPI(

@@ -33,7 +33,8 @@ CITATION_RE = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 class Retriever(Protocol):
     """Anything that returns the k most relevant chunks for a question.
 
-    Real implementation: PgVectorRetriever. Tests pass a fake list of hits.
+    Real implementations: PgVectorRetriever below and those in po_rag.retrieval.
+    Tests pass a fake list of hits.
     """
 
     def retrieve(self, question: str, k: int) -> list[SearchHit]:

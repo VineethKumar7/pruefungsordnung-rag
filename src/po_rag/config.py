@@ -23,6 +23,17 @@ DEFAULT_EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
 DEFAULT_LLM_BASE_URL = "http://localhost:11434/v1"
 DEFAULT_LLM_MODEL = "qwen2.5:7b-instruct"  # Small instruct model that writes decent German.
 
+# How chunks are found (see po_rag.retrieval): keyword only, embeddings only, both fused with
+# RRF, or fused and then re-ordered by a cross-encoder. Checked at startup.
+RETRIEVAL_MODES = ("bm25", "vector", "hybrid", "hybrid_rerank")
+# Default = best hit@5 in our eval (README "Stage 5"); costs ~1.7 s per question on a CPU. Use
+# "hybrid" where that is too slow.
+DEFAULT_RETRIEVAL_MODE = "hybrid_rerank"
+
+# Multilingual cross-encoder (Apache-2.0, ~470 MB) that was trained on translated MS MARCO,
+# German included. Only downloaded when the mode is "hybrid_rerank".
+DEFAULT_RERANKER_MODEL = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -34,7 +45,9 @@ class Settings:
     embedding_model (Hugging Face id of the local embedding model used by ingestion/search),
     llm_base_url / llm_model / llm_api_key (where and which chat model to call through the
     OpenAI SDK), llm_timeout_s (seconds per LLM request), llm_temperature (None = do not send
-    the parameter, for models that reject it) and top_k (chunks retrieved per question).
+    the parameter, for models that reject it), top_k (chunks retrieved per question),
+    retrieval_mode (one of RETRIEVAL_MODES) and reranker_model (Hugging Face id of the
+    cross-encoder, only used by "hybrid_rerank").
     """
 
     database_url: str = DEFAULT_DATABASE_URL
@@ -46,6 +59,8 @@ class Settings:
     llm_timeout_s: float = 60.0  # Local models on CPU can be slow; fail instead of hanging.
     llm_temperature: float | None = 0.0  # 0 = as deterministic as the server allows.
     top_k: int = 5  # Enough context for most § questions, small enough for a short prompt.
+    retrieval_mode: str = DEFAULT_RETRIEVAL_MODE
+    reranker_model: str = DEFAULT_RERANKER_MODEL
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
@@ -54,7 +69,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     Input: a mapping (default: os.environ; tests pass a dict). Output: Settings.
     Fails with ValueError if PO_RAG_DB_TIMEOUT_S, PO_RAG_LLM_TIMEOUT_S or PO_RAG_TOP_K is not
     positive (or not a number), so a typo is caught at startup instead of as a confusing
-    error later. PO_RAG_LLM_TEMPERATURE="" means "do not send a temperature".
+    error later; the same goes for an unknown PO_RAG_RETRIEVAL_MODE.
+    PO_RAG_LLM_TEMPERATURE="" means "do not send a temperature".
     """
     env = os.environ if env is None else env  # Real environment unless a test injects one.
     timeout_raw = env.get("PO_RAG_DB_TIMEOUT_S", str(Settings.db_timeout_s))
@@ -67,6 +83,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     top_k = int(env.get("PO_RAG_TOP_K", str(Settings.top_k)))  # ValueError on non-numbers.
     if top_k <= 0:  # search() rejects k <= 0 anyway; fail at startup instead.
         raise ValueError("PO_RAG_TOP_K must be > 0")
+    mode = env.get("PO_RAG_RETRIEVAL_MODE", DEFAULT_RETRIEVAL_MODE)
+    if mode not in RETRIEVAL_MODES:  # A typo must not silently fall back to another mode.
+        raise ValueError(f"PO_RAG_RETRIEVAL_MODE must be one of {', '.join(RETRIEVAL_MODES)}")
     temp_raw = env.get("PO_RAG_LLM_TEMPERATURE", "0").strip()  # Default: deterministic.
     temperature = float(temp_raw) if temp_raw else None  # Empty string -> omit the parameter.
     return Settings(
@@ -79,4 +98,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         llm_timeout_s=llm_timeout,
         llm_temperature=temperature,
         top_k=top_k,
+        retrieval_mode=mode,
+        reranker_model=env.get("PO_RAG_RERANKER_MODEL", DEFAULT_RERANKER_MODEL),  # Model id.
     )

@@ -5,6 +5,7 @@
 
 from __future__ import annotations  # Modern type hints.
 
+import math  # Hand-written BM25 for comparison.
 import os  # Read the test database URL.
 from collections.abc import Iterator  # Fixture return type.
 from pathlib import Path  # Fixture PDF paths.
@@ -17,7 +18,14 @@ from po_rag.embedding import HashingEmbedder  # No-download embedder.
 from po_rag.ingest import ingest_chunks  # Function under test.
 from po_rag.ingest import main as ingest_main  # CLI under test.
 from po_rag.parsing import parse_pdf  # Stage 1 for fixture PDFs.
-from po_rag.vector_store import ensure_schema, existing_dimension, search  # Store API.
+from po_rag.retrieval import HybridRetriever  # BM25 + vector + RRF.
+from po_rag.vector_store import (  # Store API.
+    ensure_schema,
+    existing_dimension,
+    search,
+    search_bm25,
+    to_vector_literal,
+)
 
 DB_URL = os.environ.get("PO_RAG_TEST_DATABASE_URL")  # e.g. postgresql://...@localhost:5432/po_rag
 
@@ -108,3 +116,72 @@ def test_cli_ingests_pdfs_and_answers_a_query(
     assert "§ 5" in out  # The Masterarbeit § is among the hits.
     strategies = conn.execute("SELECT DISTINCT strategy FROM chunks ORDER BY 1").fetchall()
     assert [s[0] for s in strategies] == ["fixed", "section"]
+
+
+def _insert(conn: psycopg.Connection, texts: list[str], strategy: str = "section") -> None:
+    """Insert rows c0, c1, ... with the given texts and a dummy vector; words = n_tokens."""
+    vector = to_vector_literal(HashingEmbedder().embed_query("egal"))  # Unused by BM25.
+    for i, text in enumerate(texts):
+        conn.execute(
+            "INSERT INTO chunks (chunk_id, doc_id, strategy, chunk_index, text, n_tokens,"
+            " page_numbers, section_numbers, embedding_model, content_hash, embedding)"
+            " VALUES (%s, 'd', %s, %s, %s, %s, '{1}', '{1}', 'm', 'h', %s::vector)",
+            (f"{strategy}{i}", strategy, i, text, len(text.split()), vector),
+        )
+
+
+def test_bm25_matches_the_textbook_formula(conn: psycopg.Connection) -> None:
+    """The SQL gives the same numbers as BM25 written out by hand in Python."""
+    texts = ["Kolloquium Kolloquium Note", "Kolloquium Antrag Frist Semester Modul", "Note Frist"]
+    _insert(conn, texts)
+    _insert(conn, ["Kolloquium"] * 5, strategy="fixed")  # Must not influence df, N or avgdl.
+    hits = {h.chunk_id: h.score for h in search_bm25(conn, "Kolloquium Note", k=10)}
+    docs = [t.split() for t in texts]  # Simple words that the stemmer keeps apart.
+    avgdl = sum(map(len, docs)) / len(docs)
+
+    def bm25(doc: list[str]) -> float:
+        """Sum of idf * saturated, length-normalised tf over both query words."""
+        total = 0.0
+        for word in ("Kolloquium", "Note"):
+            df = sum(word in d for d in docs)
+            idf = math.log(1 + (len(docs) - df + 0.5) / (df + 0.5))
+            tf = doc.count(word)
+            total += idf * tf * (1.2 + 1) / (tf + 1.2 * (1 - 0.75 + 0.75 * len(doc) / avgdl))
+        return total
+
+    assert hits == pytest.approx({f"section{i}": bm25(d) for i, d in enumerate(docs)})
+
+
+def test_bm25_stems_ranks_rare_words_first_and_handles_odd_input(
+    conn: psycopg.Connection,
+) -> None:
+    """Inflected forms match, IDF favours the rare word, odd questions return [] not errors."""
+    _insert(conn, ["Die Prüfungen sind schriftlich", "Eine Prüfung im Labor", "Das Kolloquium"])
+    assert {h.chunk_id for h in search_bm25(conn, "Prüfung")} == {"section0", "section1"}
+    assert search_bm25(conn, "Prüfung Kolloquium")[0].chunk_id == "section2"
+    for question in ("", "und die der", "Raumschiff", "' | & ! <-> :* \\"):
+        assert search_bm25(conn, question) == []
+    assert len(search_bm25(conn, "Prüfung", k=1)) == 1
+    with pytest.raises(ValueError):
+        search_bm25(conn, "Prüfung", k=0)
+
+
+def test_table_without_tsv_column_is_upgraded_in_place(conn: psycopg.Connection) -> None:
+    """A stage-3 table gets the BM25 column from ensure_schema() and keeps its rows."""
+    _insert(conn, ["Das Kolloquium"])
+    conn.execute("ALTER TABLE chunks DROP COLUMN tsv")  # State before this feature.
+    conn.commit()
+    ensure_schema(conn, 384)
+    assert [h.chunk_id for h in search_bm25(conn, "Kolloquium")] == ["section0"]
+
+
+def test_hybrid_retriever_end_to_end(conn: psycopg.Connection, bachelor_pdf: Path) -> None:
+    """Both real searches run through the retriever and return distinct chunks."""
+    assert DB_URL is not None  # For mypy; skipif guarantees it.
+    chunks = _bachelor_chunks(bachelor_pdf)
+    ingest_chunks(conn, chunks[0].doc_id, "section", chunks, HashingEmbedder())
+    conn.commit()  # The retriever opens its own connection and sees only committed rows.
+    hits = HybridRetriever(DB_URL, HashingEmbedder()).retrieve("Wer organisiert die Prüfungen?", 3)
+    ids = [h.chunk_id for h in hits]
+    assert len(ids) == len(set(ids)) == 3
+    assert hits[0].section_numbers == ("3",)  # The only § containing the word "Prüfungen".

@@ -42,6 +42,10 @@ services:
       PO_RAG_LLM_MODEL: ${PO_RAG_LLM_MODEL:-qwen2.5:7b-instruct}
       # Empty for local servers; comes from .env (never committed) for paid providers.
       PO_RAG_LLM_API_KEY: ${PO_RAG_LLM_API_KEY:-}
+      # Search mode: bm25, vector, hybrid or hybrid_rerank (see README "Stage 5").
+      PO_RAG_RETRIEVAL_MODE: ${PO_RAG_RETRIEVAL_MODE:-hybrid_rerank}
+      # Cross-encoder model, only loaded in hybrid_rerank mode.
+      PO_RAG_RERANKER_MODEL: ${PO_RAG_RERANKER_MODEL:-cross-encoder/mmarco-mMiniLMv2-L12-H384-v1}
     # Makes host.docker.internal resolve to the host on Linux too (Docker Desktop has it built in).
     extra_hosts:
       - "host.docker.internal:host-gateway"

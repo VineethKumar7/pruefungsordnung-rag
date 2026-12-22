@@ -6,17 +6,19 @@ A German RAG (retrieval-augmented generation) assistant for the **public** exam 
 
 [![CI](https://github.com/VineethKumar7/pruefungsordnung-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/VineethKumar7/pruefungsordnung-rag/actions/workflows/ci.yml)
 
-Status: early. Stage 1 (PDF parsing), stage 2 (chunking) and stage 3 (local embeddings into a
+Status: early. Stage 1 (PDF parsing), stage 2 (chunking), stage 3 (local embeddings into a
 pgvector HNSW index, with an ingestion CLI) and stage 4 (`POST /ask`: top-k retrieval, prompt
-template, German answer with § citations via any OpenAI-compatible LLM) work and are tested.
+template, German answer with § citations via any OpenAI-compatible LLM) and stage 5 (hybrid search
+with a reranker, hit@5 0.62 -> 0.96 on 24 golden questions) work and are tested.
 FastAPI (health/readiness/ask), Postgres + pgvector via docker-compose, CI and a pinned source
-list of 8 public PDFs are in place. Next: a golden question set and evaluation.
+list of 8 public PDFs are in place. Next: grow the golden set to 50 questions and evaluate the
+generated answers.
 
 ## Pipeline
 
 ```
-PDF ──► parsing (PyMuPDF) ──► chunking ──► embeddings + pgvector ──► retrieval ──► LLM answer + § citations
-        ✅ done               ✅ done     ✅ done                ✅ done       ✅ done (/ask)
+PDF ──► parsing (PyMuPDF) ──► chunking ──► embeddings + pgvector ──► hybrid retrieval + rerank ──► LLM answer + § citations
+        ✅ done               ✅ done     ✅ done                ✅ done                       ✅ done (/ask)
 ```
 
 ## Quickstart
@@ -50,10 +52,15 @@ src/po_rag/
   parsing/        stage 1: PDF -> pages, § headings, metadata
   chunking/       stage 2: fixed-size vs. by-§ chunks
   embedding/      stage 3: local multilingual embedder (e5) + hashing stand-in for tests
-  vector_store.py chunks table, HNSW index, idempotent upserts, top-k cosine search
+  vector_store.py chunks table, HNSW + full-text index, idempotent upserts, cosine and BM25 search
+  retrieval.py    stage 5: reciprocal rank fusion, hybrid retriever, choice of retrieval mode
+  rerank.py       stage 5: local cross-encoder reranker
+  eval.py         CLI: hit@k, MRR and latency per retrieval mode (python -m po_rag.eval)
   ingest.py       CLI: PDF -> parse -> chunk -> embed -> pgvector (python -m po_rag.ingest)
 db/init/          SQL run by the Postgres image on first start
 data/sources.csv  public PDF URLs with pinned SHA-256
+data/golden/      golden questions with the expected document + § (JSONL)
+eval/             committed evaluation results
 tests/            pytest (integration tests need PO_RAG_TEST_DATABASE_URL)
 ```
 
@@ -247,8 +254,8 @@ Response (shortened; real run on the 8 PDFs, qwen2.5:7b-instruct on an RTX 3060 
 
 How it works (`src/po_rag/answer.py`):
 
-1. **Retrieve:** embed the question with the same local e5 model as at ingestion, top-k cosine
-   search over `section` chunks (stage 3). k comes from the request or `PO_RAG_TOP_K` (5).
+1. **Retrieve:** the best k `section` chunks from hybrid search + reranker (stage 5; the example
+   above is from before stage 5, with vector search only). k comes from the request or `PO_RAG_TOP_K` (5).
 2. **Prompt:** `src/po_rag/prompts/answer_de.txt` holds the system and user messages
    (`=== system ===` / `=== user ===`, `$context` / `$question`). Context = numbered sources
    `[n] doc: § x, S. y (Titel)` + chunk text. The prompt says: German only, only these
@@ -301,6 +308,77 @@ leave the machine and nobody needs a paid key to run the project. In docker-comp
 container reaches the host's Ollama via `host.docker.internal` (Ollama must then listen on more
 than 127.0.0.1, e.g. `OLLAMA_HOST=0.0.0.0`; firewall it).
 
+## Stage 5: hybrid search + reranker
+
+```
+question ─┬─► BM25 top-50 (Postgres full-text) ─┐
+          └─► vector top-50 (e5 + HNSW) ────────┴─► RRF merge ─► cross-encoder on the best 20 ─► top-k
+```
+
+| `PO_RAG_RETRIEVAL_MODE` | What runs |
+|---|---|
+| `bm25` | keyword search only, no model needed |
+| `vector` | stage 3 search only (the behaviour before this stage) |
+| `hybrid` | both searches merged with reciprocal rank fusion |
+| `hybrid_rerank` (default) | `hybrid`, then a cross-encoder re-scores the best 20 |
+
+**Upgrading an existing index:** run `python -m po_rag.ingest data/raw/*.pdf` once. It adds the
+full-text column in place without re-embedding; until then `/ask` returns 503.
+
+### Results: before / after
+
+```bash
+python -m po_rag.eval --repeats 3 --out eval/retrieval_2026-12-22.json
+```
+
+24 questions from `data/golden/questions.jsonl`, 423 section chunks from the 8 public PDFs, top 10
+retrieved. A question is a hit if a chunk has an expected document **and** §.
+
+| Mode | hit@1 | hit@3 | hit@5 | MRR@10 | p50 ms | p95 ms | better / worse vs. vector |
+|---|---|---|---|---|---|---|---|
+| bm25 | 0.21 | 0.50 | 0.50 | 0.37 | 17 | 23 | 7 / 14 |
+| **vector (before)** | 0.33 | 0.58 | 0.62 | 0.48 | 27 | 30 | - |
+| hybrid | **0.50** | 0.67 | 0.75 | 0.60 | 39 | 45 | 10 / 5 |
+| **hybrid_rerank (after)** | 0.38 | **0.83** | **0.96** | **0.61** | 1763 | 1941 | 12 / 4 |
+
+Latency is retrieval only (query embedding, new database connection, searches, reranker) on a
+laptop **CPU**, 3 runs per question, models already loaded. Ranks per question are in the JSON.
+
+How to read it:
+
+- **The right § reaches the prompt more often:** hit@5 goes from 15 to 23 of 24 questions. That
+  is the number that matters most here, because `/ask` puts the top 5 chunks into the prompt.
+- **BM25 alone is the weakest mode but still helps the merge.** It finds exact terms the
+  embedding blurs, and fails when the question uses other words than the regulation.
+- **The reranker is not better everywhere.** Plain `hybrid` has the better hit@1 (12 vs. 9
+  questions), and the reranker takes about 45x as long. It is the default because the LLM reads all
+  5 chunks and needs seconds itself; use `hybrid` when latency or a 470 MB model matters more.
+- **Treat this as a direction, not a precise score.** With 24 questions, one question is worth 4
+  points. The default mode was chosen on these same questions, so its numbers are optimistic. The
+  constants (k1, b, RRF k, 50, 20) are standard or up-front values and were not tuned on this set.
+- **No LLM was involved:** this measures retrieval, not whether the final answers are correct.
+
+### Design decisions
+
+- **BM25 written in SQL** (`BM25_SQL` in `vector_store.py`). Postgres' own `ts_rank` has no IDF, so
+  a common word like "Prüfung" would count as much as a rare one like "Kolloquium". The `german`
+  text search config does stemming and stop words, a GIN index finds the matching rows, and the
+  query computes BM25 (k1 = 1.2, b = 0.75). No extension or separate search engine is needed.
+- **Generated column:** `tsv` is computed by Postgres from heading, title and text, so it cannot
+  get out of sync with the chunk.
+- **OR, not AND:** a chunk matches if it contains any question word. A full question almost never
+  has all its words in one §; BM25 ranks chunks with more and rarer matches higher.
+- **RRF** (`score = Σ 1 / (60 + rank)`) uses ranks only. BM25 scores are unbounded and cosine
+  scores sit close together, so adding them would need a normalisation that has to be tuned.
+- **Cross-encoder** `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (multilingual including German,
+  Apache-2.0, local). It reads question and chunk together, which is more precise than comparing
+  two separate vectors, but nothing can be precomputed. So it only sees 20 candidates.
+- **`score` in `/ask`** depends on the mode (BM25, cosine, RRF or reranker score). Compare scores
+  within one response only.
+
+Tests use fake searches and a fake cross-encoder; the integration tests compare the SQL with BM25
+written out in Python and check the in-place upgrade of an old table.
+
 ## Data
 
 Only publicly available regulation PDFs from uni-koblenz.de are used. PDFs are not committed;
@@ -328,6 +406,11 @@ numbered changes to the base PO, not as § headings.
 - Reading order follows the PDF content stream; two-column layouts and tables are not re-ordered.
 - No OCR: scanned pages are only flagged (`needs_ocr`), not read.
 - Heading detection is heuristic; unusual typography may need new rules in `patterns.py`.
+- The German stemmer does not split compounds: "Wiederholungsprüfung" does not match "Prüfung" in
+  BM25. The vector search has to cover such cases.
+- The programme name is not searchable unless the chunk text mentions it, so similar §§ of different
+  programmes compete with each other.
+- The reranker cuts question + chunk at 512 model tokens; the end of a long chunk is not read.
 
 ## TODO
 
@@ -339,7 +422,10 @@ numbered changes to the base PO, not as § headings.
       the consolidated "Lesefassung" and drop the amendment from the index.
 - [x] Persist chunks + embeddings in pgvector: `chunks` table + HNSW index, created by
       `ensure_schema()` because the dimension depends on the model; ingestion CLI.
-- [ ] Measure retrieval (hit@k on the golden set, day 12+) for e5-small vs. e5-base / bge-m3
+- [x] Hybrid search (BM25 + vector, RRF), cross-encoder reranker, retrieval eval with before/after table.
+- [ ] Golden set: 24 of the planned 50 questions; add a held-out part for choosing settings.
+- [ ] Evaluate answers: faithfulness, citation accuracy and cost per question.
+- [ ] Measure retrieval (hit@k on the golden set) for e5-small vs. e5-base / bge-m3
       and fixed vs. section chunks before picking the final model.
 - [ ] Chunk text often starts with "§ n Titel" itself, so the context header repeats it; drop
       the header when the chunk already starts with it.

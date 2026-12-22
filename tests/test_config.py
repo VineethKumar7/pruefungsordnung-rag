@@ -39,3 +39,12 @@ def test_embedding_model_default_and_override() -> None:
     """The local e5-small model is the default; PO_RAG_EMBEDDING_MODEL swaps it."""
     assert load_settings({}).embedding_model == "intfloat/multilingual-e5-small"
     assert load_settings({"PO_RAG_EMBEDDING_MODEL": "BAAI/bge-m3"}).embedding_model == "BAAI/bge-m3"
+
+
+def test_retrieval_mode_default_override_and_typo() -> None:
+    """Default is the best mode of the eval; an unknown mode fails at startup."""
+    assert load_settings({}).retrieval_mode == "hybrid_rerank"
+    custom = load_settings({"PO_RAG_RETRIEVAL_MODE": "vector", "PO_RAG_RERANKER_MODEL": "x/y"})
+    assert (custom.retrieval_mode, custom.reranker_model) == ("vector", "x/y")
+    with pytest.raises(ValueError, match="PO_RAG_RETRIEVAL_MODE"):
+        load_settings({"PO_RAG_RETRIEVAL_MODE": "hybird"})

@@ -1,7 +1,8 @@
-# Vector store on Postgres + pgvector: the `chunks` table, its HNSW index, idempotent upserts
-# and top-k cosine search. Sits below the ingestion CLI (po_rag.ingest writes here) and the
-# future /ask endpoint (day 11 reads with search()). All SQL for chunks lives in this module;
-# po_rag.db only does the readiness check.
+# Chunk store on Postgres: the `chunks` table, its HNSW (vector) and GIN (full-text) indexes,
+# idempotent upserts and two searches over the same rows: search() = cosine top-k,
+# search_bm25() = keyword top-k. Sits below the ingestion CLI (po_rag.ingest writes here) and
+# the retrievers (po_rag.retrieval reads and fuses both lists). All SQL for chunks lives in
+# this module; po_rag.db only does the readiness check.
 #
 # Why the schema is created from Python and not in db/init/*.sql: the column type
 # vector(<dim>) depends on the embedding model (384 for e5-small, 1024 for bge-m3), and an
@@ -13,6 +14,7 @@ from __future__ import annotations  # Modern type hints.
 import hashlib  # Content hashes to skip re-embedding unchanged chunks.
 from collections.abc import Sequence  # Abstract input types.
 from dataclasses import dataclass  # Result records.
+from typing import Any  # Untyped database rows.
 
 import psycopg  # PostgreSQL driver (psycopg 3).
 
@@ -26,6 +28,12 @@ TABLE = "chunks"  # One table for both chunking strategies; the strategy column 
 # ef_construction = candidate list size while building (more = better graph, slower build).
 HNSW_M = 16
 HNSW_EF_CONSTRUCTION = 64
+
+# BM25 constants (the usual textbook values, not tuned on our small golden set).
+# k1 = how quickly repeated occurrences of a word stop adding score (saturation);
+# b = how strongly long chunks are penalised (0 = not at all, 1 = fully proportional).
+BM25_K1 = 1.2
+BM25_B = 0.75
 
 # Each statement is commented in SQL so `\d+` readers and code reviewers see the intent.
 SCHEMA_SQL = """
@@ -53,6 +61,46 @@ CREATE INDEX IF NOT EXISTS chunks_doc_strategy_idx ON chunks (doc_id, strategy);
 -- (cosine distance), which is what search() uses.
 CREATE INDEX IF NOT EXISTS chunks_embedding_hnsw_idx ON chunks
     USING hnsw (embedding vector_cosine_ops) WITH (m = {m}, ef_construction = {ef});
+-- Full-text column for BM25: stemmed German words with their positions. GENERATED ... STORED =
+-- Postgres keeps it in sync with the text, so ingestion code cannot forget it. ALTER instead of
+-- a line in CREATE TABLE: tables from before this column are upgraded without re-embedding.
+ALTER TABLE chunks ADD COLUMN IF NOT EXISTS tsv tsvector GENERATED ALWAYS AS (
+    to_tsvector('german',
+        coalesce(heading, '') || ' ' || coalesce(section_title, '') || ' ' || text)
+) STORED;
+-- Inverted index word -> chunks, used by the @@ match in search_bm25().
+CREATE INDEX IF NOT EXISTS chunks_tsv_gin_idx ON chunks USING gin (tsv);
+"""
+
+# BM25 in plain SQL. Why not ts_rank: it ignores how rare a word is in the corpus (no IDF), so
+# "Prüfung" (in almost every chunk) would count as much as "Dezimalstelle".
+# score(chunk) = sum over query words of  idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * dl/avgdl))
+BM25_SQL = """
+WITH q AS (            -- distinct stemmed query words, stop words already removed
+    SELECT lexeme FROM unnest(to_tsvector('german', %(question)s))
+), corpus AS (         -- N and average chunk length, over the same rows we search
+    SELECT count(*)::float8 AS n, avg(n_tokens)::float8 AS avgdl FROM chunks
+    WHERE %(strategy)s::text IS NULL OR strategy = %(strategy)s
+), matched AS (        -- chunks with at least ONE query word: '&' (all words) becomes '|' (any)
+    SELECT chunk_id, n_tokens, tsv FROM chunks
+    WHERE tsv @@ replace(plainto_tsquery('german', %(question)s)::text, '&', '|')::tsquery
+      AND (%(strategy)s::text IS NULL OR strategy = %(strategy)s)
+), tf AS (             -- term frequency = number of stored positions of the word in the chunk
+    SELECT m.chunk_id, m.n_tokens, t.lexeme, cardinality(t.positions)::float8 AS tf
+    FROM matched m CROSS JOIN LATERAL unnest(m.tsv) AS t JOIN q ON q.lexeme = t.lexeme
+), df AS (             -- document frequency = in how many chunks the word occurs
+    SELECT lexeme, count(*)::float8 AS df FROM tf GROUP BY lexeme
+), scored AS (         -- rare words (small df) get a large ln(...) = IDF; always positive
+    SELECT tf.chunk_id, sum(
+        ln(1 + (corpus.n - df.df + 0.5) / (df.df + 0.5)) * tf.tf * (%(k1)s + 1)
+        / (tf.tf + %(k1)s * (1 - %(b)s + %(b)s * tf.n_tokens / corpus.avgdl))
+    ) AS score
+    FROM tf JOIN df USING (lexeme) CROSS JOIN corpus GROUP BY tf.chunk_id
+)
+SELECT c.chunk_id, c.doc_id, c.text, c.page_numbers, c.section_numbers, c.section_title, s.score
+FROM scored s JOIN chunks c USING (chunk_id)
+ORDER BY s.score DESC, c.chunk_id   -- chunk_id breaks ties, so results are reproducible
+LIMIT %(k)s
 """
 
 
@@ -74,7 +122,9 @@ class UpsertResult:
 class SearchHit:
     """One search result: the stored chunk fields needed for an answer plus its score.
 
-    score is cosine similarity in [-1, 1] (1 = same direction), computed as 1 - distance.
+    score depends on who produced the hit: cosine similarity from search(), BM25 score from
+    search_bm25(), RRF score or cross-encoder score from po_rag.retrieval. Higher is always
+    better, but only scores inside ONE result list may be compared.
     """
 
     chunk_id: str
@@ -219,6 +269,23 @@ def upsert_document(
     return UpsertResult(embedded=len(rows), unchanged=len(chunks) - len(rows), deleted=deleted)
 
 
+def _to_hit(row: tuple[Any, ...]) -> SearchHit:
+    """Convert one result row into a SearchHit.
+
+    Why shared: both searches select the same seven columns in the same order (chunk_id,
+    doc_id, text, page_numbers, section_numbers, section_title, score), so both build hits here.
+    """
+    return SearchHit(
+        chunk_id=row[0],
+        doc_id=row[1],
+        text=row[2],
+        page_numbers=tuple(row[3]),  # integer[] arrives as a list; tuples are immutable.
+        section_numbers=tuple(row[4]),
+        section_title=row[5],
+        score=float(row[6]),
+    )
+
+
 def search(
     conn: psycopg.Connection,
     query_vector: Vector,
@@ -250,17 +317,29 @@ def search(
             " LIMIT %(k)s",
             {"vec": vec, "k": k, "strategy": strategy},
         ).fetchall()
-    hits = [
-        SearchHit(
-            chunk_id=r[0],
-            doc_id=r[1],
-            text=r[2],
-            page_numbers=tuple(r[3]),
-            section_numbers=tuple(r[4]),
-            section_title=r[5],
-            score=float(r[6]),
-        )
-        for r in rows
-    ]
+    hits = [_to_hit(r) for r in rows]
     # relaxed_order may return rows slightly out of order; sort by score to be exact.
     return sorted(hits, key=lambda h: h.score, reverse=True)
+
+
+def search_bm25(
+    conn: psycopg.Connection,
+    question: str,
+    k: int = 5,
+    strategy: str | None = "section",
+) -> list[SearchHit]:
+    """Return the k chunks with the highest BM25 score for the words of `question`.
+
+    Why next to vector search: BM25 rewards exact rare words ("Dezimalstelle", "Kolloquium")
+    that an embedding may blur into a general topic.
+    Inputs: the raw question (Postgres stems it and drops stop words), k, optional strategy
+    filter (None = both). Output: hits, best first; [] if the question has only stop words or
+    no word occurs in the corpus, so the list can be shorter than k.
+    What can go wrong: a table created before the tsv column existed -> psycopg UndefinedColumn;
+    run the ingestion CLI once (its ensure_schema() call adds the column).
+    """
+    if k <= 0:
+        raise ValueError("k must be > 0")
+    params = {"question": question, "strategy": strategy, "k": k, "k1": BM25_K1, "b": BM25_B}
+    rows = conn.execute(BM25_SQL, params).fetchall()  # Question is a bound parameter: no injection.
+    return [_to_hit(r) for r in rows]
