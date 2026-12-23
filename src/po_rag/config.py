@@ -8,6 +8,7 @@ from __future__ import annotations  # Modern type hints.
 import os  # Environment access.
 from collections.abc import Mapping  # Type of os.environ, also lets tests pass a plain dict.
 from dataclasses import dataclass, field  # Immutable settings record; field() hides the key.
+from pathlib import Path  # Folder settings.
 
 # Local-dev default that matches docker-compose.yml. Not a secret: it only works against the
 # throwaway database on localhost; real deployments must set PO_RAG_DATABASE_URL.
@@ -22,6 +23,12 @@ DEFAULT_EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
 # (see README "Switching LLM provider"); the code path is the same.
 DEFAULT_LLM_BASE_URL = "http://localhost:11434/v1"
 DEFAULT_LLM_MODEL = "qwen2.5:7b-instruct"  # Small instruct model that writes decent German.
+
+# Folders in a source checkout: config.py is <repo>/src/po_rag/config.py. In the Docker image the
+# package lives in site-packages instead, so the Dockerfile sets both paths explicitly.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_DATA_DIR = REPO_ROOT / "data"
+DEFAULT_UI_DIR = REPO_ROOT / "ui" / "dist"
 
 # How chunks are found (see po_rag.retrieval): keyword only, embeddings only, both fused with
 # RRF, or fused and then re-ordered by a cross-encoder. Checked at startup.
@@ -47,7 +54,8 @@ class Settings:
     OpenAI SDK), llm_timeout_s (seconds per LLM request), llm_temperature (None = do not send
     the parameter, for models that reject it), top_k (chunks retrieved per question),
     retrieval_mode (one of RETRIEVAL_MODES) and reranker_model (Hugging Face id of the
-    cross-encoder, only used by "hybrid_rerank").
+    cross-encoder, only used by "hybrid_rerank"), data_dir (sources.csv and raw/ PDFs for the
+    page preview) and ui_dir (built React app; not served if the folder does not exist).
     """
 
     database_url: str = DEFAULT_DATABASE_URL
@@ -61,6 +69,8 @@ class Settings:
     top_k: int = 5  # Enough context for most § questions, small enough for a short prompt.
     retrieval_mode: str = DEFAULT_RETRIEVAL_MODE
     reranker_model: str = DEFAULT_RERANKER_MODEL
+    data_dir: Path = DEFAULT_DATA_DIR
+    ui_dir: Path = DEFAULT_UI_DIR
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
@@ -100,4 +110,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         top_k=top_k,
         retrieval_mode=mode,
         reranker_model=env.get("PO_RAG_RERANKER_MODEL", DEFAULT_RERANKER_MODEL),  # Model id.
+        data_dir=Path(env.get("PO_RAG_DATA_DIR", str(DEFAULT_DATA_DIR))),  # PDFs + source list.
+        ui_dir=Path(env.get("PO_RAG_UI_DIR", str(DEFAULT_UI_DIR))),  # Output of `npm run build`.
     )

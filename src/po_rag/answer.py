@@ -90,18 +90,37 @@ class Source:
 
 
 @dataclass(frozen=True)
+class AnswerPart:
+    """A piece of the answer: plain text (source is None) or one citation.
+
+    For a citation, text is the label "[doc: § x, S. y]" and source is the number of the chunk
+    it points to. Joining the text of all parts gives the complete answer.
+    """
+
+    text: str
+    source: int | None = None
+
+
+@dataclass(frozen=True)
 class Answer:
     """Result of answer_question.
 
-    answer: reply with [n] replaced by "[doc: § x, S. y]"; raw_answer: the model's text as is
-    (useful for debugging and evaluation); sources: all retrieved chunks, numbered;
+    parts: the reply cut into text and citations (what the UI renders);
+    raw_answer: the model's text as is (useful for debugging and evaluation);
+    sources: all retrieved chunks, numbered;
     model: the LLM name, or None if no LLM was called (empty retrieval).
     """
 
-    answer: str
+    parts: list[AnswerPart]
     raw_answer: str
     sources: list[Source]
     model: str | None
+
+    @property
+    def answer(self) -> str:
+        """The whole answer as one string, for API clients that only want text. Derived from
+        parts, so the two can never disagree."""
+        return "".join(part.text for part in self.parts)
 
 
 def load_template(path: Path = DEFAULT_TEMPLATE_PATH) -> PromptTemplate:
@@ -159,25 +178,33 @@ def build_messages(template: PromptTemplate, question: str, context: str) -> lis
     ]
 
 
-def render_citations(raw: str, hits: Sequence[SearchHit]) -> tuple[str, set[int]]:
-    """Replace [n] markers with "[doc: § x, S. y]" and collect the valid numbers.
+def split_citations(raw: str, hits: Sequence[SearchHit]) -> list[AnswerPart]:
+    """Cut a model reply into text and citation parts, in reading order.
 
-    Input: model reply, the hits that were numbered 1..len(hits). Output: (rendered text,
-    set of cited source numbers). Numbers outside 1..len(hits) are hallucinated sources and
-    are dropped from the text, so the user never sees a citation that points nowhere.
+    Why structured parts: the UI makes each citation a button. With parts it never has to find
+    citations in a string with its own regex, and two chunks with the same "§ 20, S. 14" label
+    stay distinguishable by source number.
+    Input: model reply, the hits that were numbered 1..len(hits). Output: parts; citation parts
+    carry their source number. Numbers outside 1..len(hits) are hallucinated sources and are
+    dropped, so the user never sees a citation that points nowhere.
     """
-    cited: set[int] = set()
 
-    def replace(match: re.Match[str]) -> str:
-        """Render one marker group like "[1, 3]" into one bracket per valid source."""
+    def keep_valid(match: re.Match[str]) -> str:
+        """Rewrite one marker group: "[1, 3, 9]" -> "[1][3]" when only 3 sources exist."""
         numbers = [int(n) for n in match.group(1).split(",")]  # "1, 3" -> [1, 3].
-        valid = [n for n in numbers if 1 <= n <= len(hits)]  # Drop invented numbers.
-        cited.update(valid)
-        return "".join(f"[{hits[n - 1].citation()}]" for n in valid)  # "" if none valid.
+        return "".join(f"[{n}]" for n in numbers if 1 <= n <= len(hits))  # "" if none valid.
 
-    rendered = CITATION_RE.sub(replace, raw)
-    rendered = re.sub(r"[ \t]+([.,;:])", r"\1", rendered)  # Tidy " ." left by dropped markers.
-    return rendered.strip(), cited
+    text = CITATION_RE.sub(keep_valid, raw)
+    text = re.sub(r"[ \t]+([.,;:])", r"\1", text).strip()  # Tidy " ." left by dropped markers.
+    parts: list[AnswerPart] = []
+    # re.split with one group alternates: text, number, text, number, ..., text.
+    for i, piece in enumerate(re.split(r"\[(\d+)\]", text)):
+        if i % 2 == 1:  # Odd positions are the captured source numbers.
+            number = int(piece)
+            parts.append(AnswerPart(text=f"[{hits[number - 1].citation()}]", source=number))
+        elif piece:  # Skip the empty strings between two adjacent markers.
+            parts.append(AnswerPart(text=piece))
+    return parts
 
 
 def answer_question(
@@ -198,12 +225,13 @@ def answer_question(
     """
     hits = retriever.retrieve(question, k)  # Best first.
     if not hits:  # Empty index or nothing matched: abstain without an LLM call.
-        return Answer(answer=NO_CONTEXT_ANSWER, raw_answer="", sources=[], model=None)
+        return Answer([AnswerPart(NO_CONTEXT_ANSWER)], raw_answer="", sources=[], model=None)
     tpl = template or load_template()  # File read is cheap; callers may cache a template.
     messages = build_messages(tpl, question, build_context(hits))
     raw = llm.complete(messages)  # The only network call to the LLM.
-    rendered, cited = render_citations(raw, hits)
+    parts = split_citations(raw, hits)
     if NO_CONTEXT_ANSWER in raw:  # Model abstained but often still appends [n] markers:
-        rendered, cited = NO_CONTEXT_ANSWER, set()  # citing sources for "nothing found" misleads.
+        parts = [AnswerPart(NO_CONTEXT_ANSWER)]  # citing sources for "nothing found" misleads.
+    cited = {part.source for part in parts}  # Also holds None for text parts; harmless below.
     sources = [Source(number=i, hit=h, cited=i in cited) for i, h in enumerate(hits, start=1)]
-    return Answer(answer=rendered, raw_answer=raw, sources=sources, model=llm.model_name)
+    return Answer(parts, raw_answer=raw, sources=sources, model=llm.model_name)

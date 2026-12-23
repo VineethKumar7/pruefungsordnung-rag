@@ -10,11 +10,12 @@ import pytest
 
 from po_rag.answer import (
     NO_CONTEXT_ANSWER,
+    AnswerPart,
     answer_question,
     build_context,
     build_messages,
     load_template,
-    render_citations,
+    split_citations,
 )
 from po_rag.llm import ChatMessage
 from po_rag.vector_store import SearchHit
@@ -92,14 +93,17 @@ def test_messages_fill_question_and_keep_dollar_signs() -> None:
     assert "KONTEXT" in msgs[1].content and "Frage: Kostet das $5?" in msgs[1].content
 
 
-def test_render_citations_maps_numbers_and_drops_invented_ones() -> None:
-    """[1] and [1, 2] become § citations; [7] (no such source) disappears."""
-    text, cited = render_citations("Zweimal [1]. Siehe auch [1, 2]. Erfunden [7].", HITS)
-    assert text == (
-        "Zweimal [po_fb4: § 20, S. 14]. Siehe auch [po_fb4: § 20, S. 14][po_mba: § 15, S. 9-10]."
-        " Erfunden."
-    )
-    assert cited == {1, 2}
+def test_split_citations_maps_numbers_and_drops_invented_ones() -> None:
+    """[1] and [1, 2] become citation parts in reading order; [7] (no such source) disappears."""
+    parts = split_citations("Zweimal [1]. Siehe auch [1, 2]. Erfunden [7].", HITS)
+    assert parts == [
+        AnswerPart("Zweimal "),
+        AnswerPart("[po_fb4: § 20, S. 14]", source=1),
+        AnswerPart(". Siehe auch "),
+        AnswerPart("[po_fb4: § 20, S. 14]", source=1),
+        AnswerPart("[po_mba: § 15, S. 9-10]", source=2),
+        AnswerPart(". Erfunden."),
+    ]
 
 
 def test_answer_question_end_to_end_with_fakes() -> None:

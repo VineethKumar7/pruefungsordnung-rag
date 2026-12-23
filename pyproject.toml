@@ -53,5 +53,5 @@ module = ["sentence_transformers", "sentence_transformers.*"]  # Optional extra;
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = ["po_rag.parsing.pdf_parser", "conftest"]  # The only modules that call PyMuPDF.
+module = ["po_rag.parsing.pdf_parser", "po_rag.documents", "conftest"]  # The only modules that call PyMuPDF.
 disallow_untyped_calls = false  # PyMuPDF functions lack annotations; everything else stays strict.

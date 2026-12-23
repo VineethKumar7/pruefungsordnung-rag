@@ -1,6 +1,8 @@
 # FastAPI application factory: liveness (/health), readiness (/ready, checks Postgres +
-# pgvector) and POST /ask (retrieve top-k -> prompt -> German answer with § citations, see
-# po_rag.answer). Run with: `uvicorn --factory po_rag.api.app:create_app`.
+# pgvector), POST /ask (retrieve top-k -> prompt -> German answer with § citations, see
+# po_rag.answer), GET /documents/.../pages/... (page image behind a citation, see
+# po_rag.documents) and, if it was built, the React UI from ui/dist at "/".
+# Run with: `uvicorn --factory po_rag.api.app:create_app`.
 # A factory (instead of a module-level `app`) means importing this module has no side effects
 # and tests can build an app with fake settings and a fake DB check.
 
@@ -11,12 +13,14 @@ from collections.abc import Callable  # Type of the injectable DB check.
 
 import psycopg  # Only for its error base class (DB down -> 503).
 from fastapi import FastAPI, HTTPException, Response, status  # Web framework + HTTP errors.
+from fastapi.staticfiles import StaticFiles  # Serves the built React UI.
 from pydantic import BaseModel, Field  # Request/response schemas (also shown in /docs).
 
 from po_rag import __version__  # Reported by /health so we can see what is deployed.
 from po_rag.answer import Retriever, answer_question, load_template
 from po_rag.config import Settings, load_settings  # Env-based configuration.
 from po_rag.db import DbStatus, check_database  # Readiness check against Postgres.
+from po_rag.documents import DocumentStore, PageNotFound  # Titles and page images.
 from po_rag.llm import ChatModel, LLMClient, LLMError  # LLM interface, OpenAI-SDK client.
 from po_rag.retrieval import make_retriever  # Default retriever for the configured mode.
 
@@ -55,6 +59,8 @@ class SourceOut(BaseModel):
     number: int  # The [n] the model saw in its context.
     citation: str  # "doc_id: § x, S. y", same text as in the answer.
     doc_id: str
+    doc_title: str | None  # Official German title; None if the document is not in sources.csv.
+    pdf_url: str | None  # Official PDF on uni-koblenz.de, so a reader can check the original.
     section_numbers: list[str]
     page_numbers: list[int]
     section_title: str | None
@@ -63,10 +69,18 @@ class SourceOut(BaseModel):
     text: str  # Chunk text, so a reader can check the claim against the source.
 
 
+class AnswerPartOut(BaseModel):
+    """A piece of the answer: text, or a citation if `source` is set (= sources[].number)."""
+
+    text: str
+    source: int | None
+
+
 class AskResponse(BaseModel):
     """Body of POST /ask: German answer with inline § citations, plus its sources."""
 
-    answer: str
+    answer: str  # Plain text; equals the joined text of all parts.
+    parts: list[AnswerPartOut]  # Same answer, cut so a UI can make the citations clickable.
     sources: list[SourceOut]
     model: str | None  # LLM that wrote the answer; None when no source was found.
 
@@ -95,6 +109,7 @@ def create_app(
     cfg = settings or load_settings()  # Read env once, at startup, not per request.
     check = db_check or _default_db_check
     chat = llm or LLMClient.from_settings(cfg)  # Cheap: the SDK does not connect yet.
+    documents = DocumentStore(cfg.data_dir)  # Reads sources.csv once.
     template = load_template()  # Read the prompt file once; a broken file fails at startup.
     lazy: dict[str, Retriever] = {"r": retriever} if retriever else {}  # Filled on demand.
     lock = threading.Lock()  # Sync endpoints run in a thread pool: avoid two model loads.
@@ -157,11 +172,14 @@ def create_app(
             raise HTTPException(503, f"vector search failed: {type(exc).__name__}") from exc
         except LLMError as exc:  # Already a short, key-free message.
             raise HTTPException(502, str(exc)) from exc
+        infos = {s.hit.doc_id: documents.get(s.hit.doc_id) for s in result.sources}  # Metadata.
         sources = [
             SourceOut(
                 number=s.number,
                 citation=s.hit.citation(),
                 doc_id=s.hit.doc_id,
+                doc_title=info.title if (info := infos[s.hit.doc_id]) else None,
+                pdf_url=info.url if info else None,
                 section_numbers=list(s.hit.section_numbers),
                 page_numbers=list(s.hit.page_numbers),
                 section_title=s.hit.section_title,
@@ -171,6 +189,33 @@ def create_app(
             )
             for s in result.sources
         ]
-        return AskResponse(answer=result.answer, sources=sources, model=result.model)
+        parts = [AnswerPartOut(text=p.text, source=p.source) for p in result.parts]
+        return AskResponse(answer=result.answer, parts=parts, sources=sources, model=result.model)
+
+    @app.get(
+        "/documents/{doc_id}/pages/{page_number}",
+        response_class=Response,  # Raw bytes, not JSON.
+        responses={
+            200: {"content": {"image/png": {}}, "description": "The page as an image"},
+            404: {"description": "Unknown document or page, or PDF not downloaded"},
+        },
+    )
+    def page_image(doc_id: str, page_number: int) -> Response:
+        """PNG of one PDF page (1-based), shown when a reader clicks a citation.
+        404 if the document or page does not exist or the PDF was never downloaded.
+        Sync def: rendering is CPU work and must not block the event loop."""
+        try:
+            png = documents.render_page(doc_id, page_number)
+        except PageNotFound as exc:  # Message is safe to show, it contains no paths.
+            raise HTTPException(404, str(exc)) from exc
+        # Regulations rarely change: let the browser reuse a page for an hour when a reader
+        # jumps back and forth between citations.
+        return Response(png, media_type="image/png", headers={"Cache-Control": "max-age=3600"})
+
+    # Serving the UI from the API means one process, one origin and therefore no CORS setup.
+    # Mounted last: routes match in order, so "/" must not hide the endpoints above.
+    # Without a build (CI, backend development) the API simply runs without a UI.
+    if cfg.ui_dir.is_dir():
+        app.mount("/", StaticFiles(directory=cfg.ui_dir, html=True), name="ui")
 
     return app

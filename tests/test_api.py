@@ -85,6 +85,12 @@ def test_ask_returns_german_answer_with_citations() -> None:
     assert resp.status_code == 200
     body = resp.json()
     assert body["answer"] == "Zweimal [po_fb4: § 20, S. 14]."
+    assert body["parts"] == [
+        {"text": "Zweimal ", "source": None},
+        {"text": "[po_fb4: § 20, S. 14]", "source": 1},
+        {"text": ".", "source": None},
+    ]
+    assert body["sources"][0]["pdf_url"] is None  # "po_fb4" is a fake id, not in sources.csv.
     assert body["model"] == "fake-llm"
     assert [(s["number"], s["cited"]) for s in body["sources"]] == [(1, True), (2, False)]
     assert body["sources"][1]["page_numbers"] == [9, 10]
