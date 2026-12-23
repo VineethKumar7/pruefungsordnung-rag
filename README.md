@@ -8,17 +8,20 @@ A German RAG (retrieval-augmented generation) assistant for the **public** exam 
 
 Status: early. Stage 1 (PDF parsing), stage 2 (chunking), stage 3 (local embeddings into a
 pgvector HNSW index, with an ingestion CLI) and stage 4 (`POST /ask`: top-k retrieval, prompt
-template, German answer with § citations via any OpenAI-compatible LLM) and stage 5 (hybrid search
-with a reranker, hit@5 0.62 -> 0.96 on 24 golden questions) work and are tested.
+template, German answer with § citations via any OpenAI-compatible LLM), stage 5 (hybrid search
+with a reranker, hit@5 0.62 -> 0.96 on 24 golden questions) and stage 6 (React chat UI with
+clickable citations and a preview of the cited PDF page) work and are tested.
 FastAPI (health/readiness/ask), Postgres + pgvector via docker-compose, CI and a pinned source
 list of 8 public PDFs are in place. Next: grow the golden set to 50 questions and evaluate the
 generated answers.
+
+![Chat on the left, the cited PDF page on the right](docs/ui.png)
 
 ## Pipeline
 
 ```
 PDF ──► parsing (PyMuPDF) ──► chunking ──► embeddings + pgvector ──► hybrid retrieval + rerank ──► LLM answer + § citations
-        ✅ done               ✅ done     ✅ done                ✅ done                       ✅ done (/ask)
+        ✅ done               ✅ done     ✅ done                ✅ done                       ✅ done (/ask + React UI)
 ```
 
 ## Quickstart
@@ -31,6 +34,10 @@ curl localhost:8000/health                             # liveness: {"status":"ok
 curl localhost:8000/ready                              # readiness: 200 with pgvector version, or 503
 ```
 
+This starts the UI on <http://localhost:8000>, but the image has no embedding model yet, so
+questions return an error there (see TODO). To ask questions, run the API on the host as shown in
+[Stage 6](#stage-6-react-ui).
+
 Without Docker for the API: `docker compose up -d db` and then
 `uvicorn --factory po_rag.api.app:create_app --reload`. OpenAPI docs are at `/docs`.
 
@@ -42,8 +49,9 @@ checks the connection and that the `vector` extension exists (created by
 
 ```
 src/po_rag/
-  api/app.py      FastAPI app factory: /health, /ready, POST /ask
-  answer.py       stage 4: retrieve -> prompt -> LLM -> [n] markers rendered as § citations
+  api/app.py      FastAPI app factory: /health, /ready, POST /ask, page images, serves the UI
+  answer.py       stage 4: retrieve -> prompt -> LLM -> [n] markers split into text and § citation parts
+  documents.py    stage 6: source titles, links and PDF page -> PNG for the preview
   llm.py          the one LLM client (OpenAI SDK, configurable base_url/model) + ChatModel protocol
   prompts/        answer_de.txt: system + user prompt template (German, cite as [n])
   config.py       settings from PO_RAG_* environment variables
@@ -57,6 +65,7 @@ src/po_rag/
   rerank.py       stage 5: local cross-encoder reranker
   eval.py         CLI: hit@k, MRR and latency per retrieval mode (python -m po_rag.eval)
   ingest.py       CLI: PDF -> parse -> chunk -> embed -> pgvector (python -m po_rag.ingest)
+ui/               stage 6: React + TypeScript UI (Vite), tests next to the code
 db/init/          SQL run by the Postgres image on first start
 data/sources.csv  public PDF URLs with pinned SHA-256
 data/golden/      golden questions with the expected document + § (JSONL)
@@ -69,7 +78,7 @@ tests/            pytest (integration tests need PO_RAG_TEST_DATABASE_URL)
 GitHub Actions (`.github/workflows/ci.yml`) runs `ruff check`, `ruff format --check`,
 `mypy src tests` and `pytest` on Python 3.11, with a `pgvector/pgvector:pg16` service container so
 the integration test (`-m integration`) runs against a real database. Locally it is skipped unless
-`PO_RAG_TEST_DATABASE_URL` is set.
+`PO_RAG_TEST_DATABASE_URL` is set. A second job lints, tests and builds the UI on Node 22.
 
 ## Stage 1: PDF parsing with page and § metadata
 
@@ -246,7 +255,10 @@ Response (shortened; real run on the 8 PDFs, qwen2.5:7b-instruct on an RTX 3060 
 ```json
 {
   "answer": "Du darfst eine Prüfung höchstens zweimal wiederholen. [...] [po_fb4_lesefassung_2024: § 20, S. 14][po_fb4_original: § 20, S. 13] ...",
+  "parts": [{"text": "Du darfst [...] wiederholen. ", "source": null},
+            {"text": "[po_fb4_lesefassung_2024: § 20, S. 14]", "source": 1}, ...],
   "sources": [{"number": 1, "citation": "po_fb4_lesefassung_2024: § 20, S. 14", "score": 0.8782,
+               "doc_title": "Gemeinsame Prüfungsordnung ...", "pdf_url": "https://www.uni-koblenz.de/...",
                "cited": true, "doc_id": "...", "section_numbers": ["20"], "page_numbers": [14], "text": "..."}],
   "model": "qwen2.5:7b-instruct"
 }
@@ -379,6 +391,37 @@ How to read it:
 Tests use fake searches and a fake cross-encoder; the integration tests compare the SQL with BM25
 written out in Python and check the in-place upgrade of an old table.
 
+## Stage 6: React UI
+
+Chat on the left; a click on a citation opens the cited PDF page next to it, so the reader can
+check the answer against the original.
+
+```bash
+python -m po_rag.sources                          # PDFs into data/raw (needed for the preview)
+python -m po_rag.ingest data/raw/*.pdf            # build the index (needs the [embed] extra)
+(cd ui && npm ci && npm run build)                # Node >= 20.19; writes ui/dist
+uvicorn --factory po_rag.api.app:create_app       # UI + API on http://localhost:8000
+```
+
+For UI work, run `npm run dev` in `ui/` next to the API: Vite reloads on save and forwards
+`/ask` and `/documents` to port 8000. Checks: `npm run lint`, `npm test`, `npm run build`.
+
+Design decisions:
+
+- **The API returns `parts`, the UI does not parse text.** `/ask` cuts the answer into text and
+  citation parts, each citation with its source number. A regex in the browser would be a second,
+  fragile copy of the citation format. `answer` stays as the joined text for other clients.
+- **The preview is an image rendered by the server** (`GET /documents/{doc_id}/pages/{n}`,
+  PyMuPDF, PNG). PDF.js would add a large dependency, and the university site may not
+  allow embedding. The cost: text in the image cannot be selected, so the panel also shows the
+  retrieved text and links to the official PDF at that page.
+- **`doc_id` is looked up in `data/sources.csv`**, never used directly as a path, so
+  `../something` cannot read other files.
+- **One origin.** FastAPI serves the built UI, so there is no CORS setup and no second server.
+- **LLM output is rendered as text, never as HTML.** An answer without any citation gets a
+  visible warning.
+- **No chat memory.** Every question is answered on its own; the page says so.
+
 ## Data
 
 Only publicly available regulation PDFs from uni-koblenz.de are used. PDFs are not committed;
@@ -435,6 +478,8 @@ numbered changes to the base PO, not as § headings.
       (e5 tokenizer) instead of words. (Context header before embedding: done in stage 3.)
 - [x] `POST /ask`: top-k retrieval, prompt template file, German answer with § citations,
       one OpenAI-SDK client with configurable base_url/model, mocked-client tests.
+- [x] React UI: chat, clickable § citations, source page preview.
+- [ ] UI: highlight the cited § on the page image; browser test (Playwright) in CI.
 - [ ] The Docker image installs without the `[embed]` extra, so `/ask` in the container
       returns 503 until the image gets the embedding model (CPU torch, ~1 GB) or a separate
       embedding service (e.g. Ollama `/v1/embeddings`).

@@ -10,6 +10,8 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+# UI dependencies (restored with `npm ci`).
+node_modules/
 # Downloaded regulation PDFs and parser output stay local (re-downloadable from the source list).
 data/raw/*.pdf
 data/parsed/

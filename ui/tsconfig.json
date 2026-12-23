@@ -1,0 +1,27 @@
+// TypeScript settings. tsc only checks types here; Vite does the actual compiling.
+{
+  "compilerOptions": {
+    // Language level and browser APIs that the code may use.
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    // Let the bundler resolve imports (no file extensions needed).
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    // Modern JSX: no `import React` in every file.
+    "jsx": "react-jsx",
+    // All strict checks, e.g. null must be handled.
+    "strict": true,
+    // list[i] may be undefined: forces handling of a missing source or page.
+    "noUncheckedIndexedAccess": true,
+    // Dead code is an error.
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    // Type check only, write no files.
+    "noEmit": true,
+    // Do not type-check the libraries themselves (faster, not our code).
+    "skipLibCheck": true,
+    // Types for CSS imports.
+    "types": ["vite/client"]
+  },
+  "include": ["src", "vite.config.ts"]
+}

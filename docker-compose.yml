@@ -1,5 +1,5 @@
-# Local stack: Postgres with pgvector + the FastAPI app.
-# Usage: `docker compose up -d --build`, then open http://localhost:8000/ready
+# Local stack: Postgres with pgvector + the FastAPI app (which also serves the UI).
+# Usage: `docker compose up -d --build`, then open http://localhost:8000
 # Credentials come from .env (see .env.example); the fallbacks after ":-" are dev-only.
 
 services:
@@ -46,6 +46,9 @@ services:
       PO_RAG_RETRIEVAL_MODE: ${PO_RAG_RETRIEVAL_MODE:-hybrid_rerank}
       # Cross-encoder model, only loaded in hybrid_rerank mode.
       PO_RAG_RERANKER_MODEL: ${PO_RAG_RERANKER_MODEL:-cross-encoder/mmarco-mMiniLMv2-L12-H384-v1}
+    volumes:
+      # Source list + downloaded PDFs for the page preview. Read-only: the API never writes them.
+      - ./data:/app/data:ro
     # Makes host.docker.internal resolve to the host on Linux too (Docker Desktop has it built in).
     extra_hosts:
       - "host.docker.internal:host-gateway"

@@ -1,5 +1,5 @@
 # CI for pruefungsordnung-rag: lint, format check, type check and tests (incl. the
-# Postgres + pgvector integration test) on every push and pull request.
+# Postgres + pgvector integration test) plus the React UI checks on every push and pull request.
 name: CI
 
 # When the workflow runs.
@@ -77,3 +77,39 @@ jobs:
       # Unit + integration tests (real-PDF smoke test skips: PDFs are not committed).
       - name: Pytest
         run: pytest -q
+
+  # Separate job: runs in parallel, and a red cross shows at once which half is broken.
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # All `run` steps start in the UI folder.
+    defaults:
+      run:
+        working-directory: ui
+
+    steps:
+      # Fetch the repository source.
+      - uses: actions/checkout@v4
+
+      # Same Node major version as the Dockerfile, with the npm download cache.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json   # The lockfile is not in the repo root.
+
+      # Exactly the versions from the lockfile.
+      - name: Install
+        run: npm ci
+
+      # ESLint incl. the React hooks rules.
+      - name: Lint
+        run: npm run lint
+
+      # Component tests in a simulated browser (jsdom).
+      - name: Test
+        run: npm test
+
+      # Strict type check, then the production bundle.
+      - name: Build
+        run: npm run build

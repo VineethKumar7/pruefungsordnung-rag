@@ -6,6 +6,9 @@
 .pytest_cache
 .mypy_cache
 .ruff_cache
+# UI dependencies and bundle are built inside the image, not copied from the host.
+ui/node_modules
+ui/dist
 # PDFs and pipeline outputs are data, not code; they are mounted or downloaded, not baked in.
 data/raw
 data/parsed

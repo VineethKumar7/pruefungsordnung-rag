@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- Entry page of the UI. Vite replaces the script path with the hashed bundle at build time. -->
+<html lang="de">
+  <head>
+    <!-- UTF-8, because the page is full of umlauts and § signs. -->
+    <meta charset="UTF-8" />
+    <!-- Use the real device width, otherwise phones show a shrunken desktop page. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prüfungsordnung fragen</title>
+    <!-- Inline icon (a § sign): no extra file and no 404 for /favicon.ico. -->
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text x='7' y='27' font-size='30'>§</text></svg>"
+    />
+  </head>
+  <body>
+    <!-- React renders the whole app into this element (see src/main.tsx). -->
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

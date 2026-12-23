@@ -1,0 +1,226 @@
+/* All styles of the UI. Plain CSS: one page does not justify a CSS framework. */
+
+/* Colours in one place. light-dark() picks a value by the system's light or dark mode. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #16181b);
+  --surface: light-dark(#f2f4f5, #22262a);
+  --border: light-dark(#cfd5d9, #3c4348);
+  --text: light-dark(#1b1f22, #e8eaec);
+  --muted: light-dark(#59636a, #a2abb2);
+  --accent: light-dark(#0b5c7d, #7cc4e4);
+  --warn: light-dark(#8a4b00, #f0b36a);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+/* Padding counts as part of the width, which makes sizes predictable. */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Form controls do not inherit the page font by default. */
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.4rem 0.8rem;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Visible focus for keyboard users. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--accent);
+}
+
+/* Full-height page (dvh follows the mobile address bar); one column until a source is open. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.layout.with-panel {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* Header, message list and input are stacked; only the message list scrolls. */
+.chat {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 48rem;
+  min-height: 0; /* Allows the list inside to shrink and scroll. */
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.chat > header p,
+.hint,
+.pending {
+  margin: 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.turns {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 0;
+}
+
+.examples {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.examples button {
+  text-align: left;
+}
+
+/* The user's question: a bubble on the right, as in other chat apps. */
+.question {
+  width: fit-content;
+  max-width: 85%;
+  margin: 1rem 0 0.75rem auto;
+  padding: 0.5rem 0.9rem;
+  background: var(--surface);
+  border-radius: 12px;
+}
+
+/* pre-wrap keeps the line breaks of the model's lists. */
+.answer-text,
+.chunk-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Citation inside a sentence: small, but clearly clickable. */
+.citation {
+  margin-right: 0.2rem; /* Gap between two citations in a row. */
+  padding: 0 0.4rem;
+  color: var(--accent);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+/* The citation that is open in the preview. */
+.citation[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.sources {
+  margin: 0.75rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+}
+
+/* A button for correct semantics, styled like a link. */
+.source-link {
+  vertical-align: top; /* Keeps the list bullet next to the first line of a long title. */
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--accent);
+  text-align: left;
+  text-decoration: underline;
+}
+
+.warning,
+.error {
+  color: var(--warn);
+}
+
+form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+form input {
+  flex: 1;
+  min-width: 0; /* Lets the field shrink on narrow phones. */
+  padding: 0.6rem 0.8rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* Preview: scrolls on its own, so the chat keeps its position. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-y: auto;
+  padding: 1rem;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+}
+
+.panel-header,
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.panel h2,
+.panel-header p {
+  margin: 0;
+}
+
+.panel h2 {
+  font-size: 1.1rem;
+}
+
+/* The A4 ratio reserves the space before the image arrives, so nothing jumps. */
+.page {
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  object-fit: contain;
+  background: #ffffff; /* Paper stays white in dark mode. */
+  border: 1px solid var(--border);
+}
+
+/* Narrow screens: no room for two columns, so the preview covers the chat. */
+@media (max-width: 800px) {
+  .layout.with-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel {
+    position: fixed;
+    inset: 0;
+  }
+}
