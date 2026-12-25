@@ -17,12 +17,116 @@ generated answers.
 
 ![Chat on the left, the cited PDF page on the right](docs/ui.png)
 
-## Pipeline
+## Architecture
 
+Two paths share one Postgres database: **ingestion** is a CLI that runs when documents change,
+**answering** runs for every question.
+
+**1. Ingestion:** from public PDFs to one searchable table
+
+```mermaid
+flowchart LR
+    %% Started by hand: python -m po_rag.sources, then python -m po_rag.ingest.
+    csv["sources.csv<br/>URL + SHA-256"] -->|"sources.py"| pdf[("PDFs")]
+    %% parsing/ finds the page and § numbers that every citation uses later.
+    pdf -->|"parsing/"| seg["Text per §<br/>and page"]
+    seg -->|"chunking/"| chunk["One chunk<br/>per §"]
+    %% embedding/ runs a local model; ingest.py writes one transaction per document.
+    chunk -->|"embedding/"| vec["Vectors<br/>e5-small"]
+    %% One table holds text, metadata, vectors and full-text data.
+    vec -->|"ingest.py"| db[("Postgres<br/>+ pgvector")]
 ```
-PDF ──► parsing (PyMuPDF) ──► chunking ──► embeddings + pgvector ──► hybrid retrieval + rerank ──► LLM answer + § citations
-        ✅ done               ✅ done     ✅ done                ✅ done                       ✅ done (/ask + React UI)
+
+**2. Answering:** one question, from the browser and back
+
+```mermaid
+sequenceDiagram
+    %% One participant per process, except the retriever, which runs inside the API process.
+    participant UI as React UI
+    participant API as FastAPI<br/>app.py, answer.py
+    participant R as Retriever<br/>retrieval.py, rerank.py
+    participant DB as Postgres<br/>+ pgvector
+    participant LLM as LLM server<br/>default: Ollama
+
+    UI->>API: POST /ask (question)
+    API->>R: retrieve(question, k=5)
+    R->>R: embed the question
+    R->>DB: BM25 top 50, vector top 50
+    DB-->>R: chunks with § and page
+    R->>R: merge (RRF), rerank the best 20
+    R-->>API: best 5 chunks
+    %% With no chunks there is nothing to ground an answer on, so the LLM is skipped.
+    alt no chunks found
+        API-->>UI: fixed "not found" answer
+    else chunks found
+        API->>LLM: prompt with sources [1] to [5]
+        LLM-->>API: German text with [n]
+        API->>API: check [n], add § and page
+        API-->>UI: answer parts + sources
+    end
+    %% Separate request, only when the reader wants to check a source.
+    UI->>API: click on a citation: GET page image
+    API-->>UI: PDF page as PNG
 ```
+
+If the embedding model or the database is unavailable, `/ask` returns 503; if the LLM call fails,
+502.
+
+Three boundaries explain most of the code:
+
+- **The LLM writes sentences, the server writes citations.** The model only returns source
+  numbers like `[2]`. The § and page come from the parser metadata stored with the chunk, and
+  numbers that do not exist are dropped. This proves that a cited § is real, not that the
+  sentence about it is correct. That is why the UI shows the original page.
+- **Ingestion and answering only meet in the database.** New or changed PDFs need no API restart,
+  but both sides must use the same embedding model (`PO_RAG_EMBEDDING_MODEL`).
+- **Models and database are behind small interfaces** (`Embedder`, `Reranker`, `Retriever`,
+  `ChatModel`). Unit tests use fakes, so they need no GPU, API key or database.
+
+The embedding model and the reranker run inside the API process. The LLM runs in its own server.
+In Docker, the API image has no embedding model yet (see [TODO](#todo)), so for now the API runs
+on the host to answer questions.
+
+## Design decisions
+
+The choices that shape the whole system. Details that belong to one stage are explained in that
+stage's section below.
+
+| Decision | Alternatives | Why | What it costs |
+|---|---|---|---|
+| **Postgres + pgvector** for everything | Qdrant, Weaviate, FAISS; Elasticsearch for BM25 | Text, metadata, vectors and keyword index live in one row, so one transaction updates a document. One service to run and back up | Fewer vector features than a dedicated store; BM25 had to be written in SQL |
+| **One chunk per §** | Fixed-size windows | Every chunk has one clear citation, and a § is the unit students and examiners refer to | Uneven chunk sizes; relies on heuristics that find the § headings. Retrieval quality against fixed-size chunks is not measured yet |
+| **Local embedding model** (`multilingual-e5-small`) | Hosted embedding API, larger e5 or bge-m3 | No key, no cost per call, runs on a CPU, and text to embed never leaves the machine | Torch makes the install large; a bigger model may be more accurate (not measured yet) |
+| **Hybrid search + reranker** | Vector search only | hit@5 rises from 0.62 to 0.96 on 24 questions ([results](#results-before--after)) | About 1.8 s instead of 27 ms per retrieval on a laptop CPU |
+| **OpenAI-compatible LLM client**, local by default | Provider-specific SDKs, LangChain or LlamaIndex | Ollama, OpenAI and Azure differ only in three env variables; the app needs one call, so a framework would mostly add code to understand | Provider-specific features are not used; a 7B local model writes weaker answers than large hosted ones may |
+| **Citations added by the server** | Let the LLM write "§ 20, S. 14" | § and page numbers cannot be invented | The prompt needs numbered sources, and the reply has to be parsed |
+| **Synchronous endpoints** | `async` everywhere, streaming | psycopg, the models and the LLM client are used in blocking mode; FastAPI runs such endpoints in a thread pool, so the code stays simple | The user waits for the full answer, and each open request holds a thread |
+| **No chat memory** | Rewrite follow-up questions using the history | Each answer can be checked and evaluated on its own | "And for the Master?" does not work as a follow-up |
+
+### What would change with 100x more documents
+
+Today the index holds 423 § chunks from 8 PDFs. 100x would be about 42,000 chunks from 800 PDFs.
+These are estimates from the current design, not load tests.
+
+| Part | At 100x | What I would do |
+|---|---|---|
+| Vector search | Fine: 42,000 x 384 floats is about 65 MB of raw vectors | Keep pgvector, measure recall and tune `ef_search` |
+| BM25 in SQL | First likely bottleneck: any matching word counts, so a common word pulls in a large share of all chunks for scoring | Precompute corpus statistics, or use a BM25 extension or search engine |
+| Answer quality | The hardest part: hundreds of regulations contain a nearly identical "Wiederholung von Prüfungen" § | Store programme, degree and version as filters and ask the user for their programme |
+| Ingestion | 85 s for 970 chunks (both strategies) on a CPU becomes about 2.4 hours for a first full run; later runs only embed changed chunks | Embed on a GPU, process documents in a job queue |
+| Reranker and LLM | Unchanged per question: they always see 20 and 5 chunks | Nothing for more documents |
+
+More **users** are a different problem from more documents. Then the reranker and the LLM become the
+limit first: move them to their own GPU service, add a connection pool, stream answers, cache
+repeated questions and add rate limits.
+
+### What I would revisit first
+
+- **Refusing** depends on the prompt: the LLM is told to say when the sources do not contain the
+  answer. There is no check on the retrieval score yet, so a weak match still reaches the LLM.
+- **Answer quality is not measured.** The evaluation covers retrieval only.
+- **The default mode was chosen on the same 24 questions it is reported on.** A held-out set is
+  needed before trusting the exact numbers.
 
 ## Quickstart
 
@@ -487,4 +591,7 @@ numbered changes to the base PO, not as § headings.
       deduplicate (or prefer the Lesefassung) so k=5 covers more distinct §§.
 - [ ] Use a connection pool (psycopg_pool) in `PgVectorRetriever` instead of one connection
       per request; stream the answer (SSE) for slow local models.
+- [x] Architecture diagrams and design decisions.
+- [ ] Refuse when the best retrieval score is too low, and measure it with unanswerable questions.
+- [ ] Filter by programme and version, so similar §§ of other programmes do not compete.
 - [ ] Choose a license (note: PyMuPDF is AGPL-3.0).
