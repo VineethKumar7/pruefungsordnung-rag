@@ -168,12 +168,14 @@ src/po_rag/
   retrieval.py    stage 5: reciprocal rank fusion, hybrid retriever, choice of retrieval mode
   rerank.py       stage 5: local cross-encoder reranker
   eval.py         CLI: hit@k, MRR and latency per retrieval mode (python -m po_rag.eval)
+  eval_analysis.py  pandas tables over saved runs, used by the notebook
   ingest.py       CLI: PDF -> parse -> chunk -> embed -> pgvector (python -m po_rag.ingest)
 ui/               stage 6: React + TypeScript UI (Vite), tests next to the code
 db/init/          SQL run by the Postgres image on first start
 data/sources.csv  public PDF URLs with pinned SHA-256
 data/golden/      golden questions with the expected document + § (JSONL)
 eval/             committed evaluation results
+notebooks/        eval_analysis.ipynb: error analysis of the evaluation runs
 tests/            pytest (integration tests need PO_RAG_TEST_DATABASE_URL)
 ```
 
@@ -474,6 +476,41 @@ How to read it:
   constants (k1, b, RRF k, 50, 20) are standard or up-front values and were not tuned on this set.
 - **No LLM was involved:** this measures retrieval, not whether the final answers are correct.
 
+### Error analysis (notebook)
+
+[`notebooks/eval_analysis.ipynb`](notebooks/eval_analysis.ipynb) reads the saved run with pandas and
+shows the errors per question, hits by question type, latency and the before/after plot. It needs no
+database or model. The table is written by the notebook, and a test fails if it is out of date.
+
+<!-- eval-summary:start -->
+| Question type | n | hit@5 before (`vector`) | hit@5 after (`hybrid_rerank`) | rank better / worse |
+|---|---|---|---|---|
+| thesis | 9 | 5 of 9 | 9 of 9 | 5 / 1 |
+| exam_format | 3 | 1 of 3 | 3 of 3 | 2 / 0 |
+| repeat | 3 | 2 of 3 | 2 of 3 | 2 / 0 |
+| deregistration | 2 | 2 of 2 | 2 of 2 | 0 / 2 |
+| duration | 2 | 2 of 2 | 2 of 2 | 0 / 1 |
+| grading | 2 | 1 of 2 | 2 of 2 | 1 / 0 |
+| credits | 1 | 0 of 1 | 1 of 1 | 1 / 0 |
+| deadlines | 1 | 1 of 1 | 1 of 1 | 1 / 0 |
+| recognition | 1 | 1 of 1 | 1 of 1 | 0 / 0 |
+| **all** | 24 | 15 of 24 | 23 of 24 | 12 / 4 |
+<!-- eval-summary:end -->
+
+![Rank of the first correct chunk per question, before and after](docs/eval_before_after.png)
+
+- **8 questions entered the top 5 and none dropped out.** Only q024 is still missed (rank 6).
+- **Vector search found the right regulation but the wrong § in all 9 misses.** The hard part is
+  telling similar §§ of one regulation apart, not finding the document.
+- **The reranker moves correct chunks away from rank 1.** Of the 12 questions `hybrid` has at rank 1,
+  it demotes 6 and promotes 3 others. All 6 stay in the top 5.
+- **Do not compare the types with each other:** 6 of 9 types have only 1 or 2 questions.
+- **One run only** (2026-12-22). Answer quality and refusals have no saved run yet (see TODO).
+
+```bash
+uv pip install -e ".[analysis]" jupyterlab && jupyter lab notebooks/eval_analysis.ipynb
+```
+
 ### Design decisions
 
 - **BM25 written in SQL** (`BM25_SQL` in `vector_store.py`). Postgres' own `ts_rank` has no IDF, so
@@ -570,6 +607,9 @@ numbered changes to the base PO, not as § headings.
 - [x] Persist chunks + embeddings in pgvector: `chunks` table + HNSW index, created by
       `ensure_schema()` because the dimension depends on the model; ingestion CLI.
 - [x] Hybrid search (BM25 + vector, RRF), cross-encoder reranker, retrieval eval with before/after table.
+- [x] Error analysis notebook over the saved retrieval run.
+- [ ] Add the answer and refusal runs to the notebook once they exist.
+- [ ] Cache embeddings and answers (invalidate the answers when the index changes).
 - [ ] Golden set: 24 of the planned 50 questions; add a held-out part for choosing settings.
 - [ ] Evaluate answers: faithfulness, citation accuracy and cost per question.
 - [ ] Measure retrieval (hit@k on the golden set) for e5-small vs. e5-base / bge-m3

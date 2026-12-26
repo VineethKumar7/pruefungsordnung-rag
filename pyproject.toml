@@ -23,7 +23,18 @@ dependencies = [
 # small; tests use the dependency-free HashingEmbedder. CPU-only torch: add
 # --index-url https://download.pytorch.org/whl/cpu when installing torch first.
 embed = ["sentence-transformers>=3"]
-dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10", "httpx2>=2.18"]  # Tests, lint, types; httpx2 powers the TestClient.
+# Notebook in notebooks/: pandas for the tables, matplotlib for the plots, ipykernel runs the cells.
+# Optional because the API never analyses evaluation results.
+analysis = ["pandas>=2.2", "matplotlib>=3.8", "ipykernel>=6"]
+dev = [
+  "po-rag[analysis]",  # The test suite executes the notebook, so dev needs its libraries.
+  "pytest>=8",  # Test runner.
+  "ruff>=0.6",  # Linter and formatter (also checks the notebook cells).
+  "mypy>=1.10",  # Static type checker.
+  "httpx2>=2.18",  # Powers the FastAPI TestClient.
+  "nbclient>=0.10",  # Runs the notebook headless in the test.
+  "pandas-stubs>=2.2",  # Type information for pandas, needed by mypy --strict.
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/po_rag"]  # src layout: the package lives under src/.
